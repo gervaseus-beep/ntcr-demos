@@ -1,0 +1,2757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bloch Ball Flow Explorer</title>
+  <meta name="description" content="Two marbles start at the same height. Will they move the same way? Rotate the ball, compare their paths and turn motion into sound. Illustration only. Not a proof." />
+  <!-- Proposed address only. No remote data, fonts or scripts are needed to use the page. -->
+  <link rel="canonical" href="https://gervaseus-beep.github.io/ntcr-demos/bloch-ball/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://gervaseus-beep.github.io/ntcr-demos/bloch-ball/" />
+  <meta property="og:title" content="Bloch Ball Flow Explorer" />
+  <meta property="og:description" content="Two marbles start at the same height. Will they move the same way? Rotate the ball, compare their paths and turn motion into sound. Illustration only. Not a proof." />
+  <meta property="og:image" content="https://gervaseus-beep.github.io/ntcr-demos/bloch-ball/preview.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="627" />
+  <meta property="og:image:alt" content="Colored trails fan out inside a Bloch ball. Illustration only. Not a proof." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Bloch Ball Flow Explorer" />
+  <meta name="twitter:description" content="Two marbles start at the same height. Will they move the same way? Rotate the ball, compare their paths and turn motion into sound. Illustration only. Not a proof." />
+  <meta name="twitter:image" content="https://gervaseus-beep.github.io/ntcr-demos/bloch-ball/preview.png" />
+  <meta name="twitter:image:alt" content="Colored trails fan out inside a Bloch ball. Illustration only. Not a proof." />
+  <style>
+    /* =========================================================================
+       STUDIO-GRADE DARK SCIENTIFIC AESTHETIC
+       ========================================================================= */
+    :root {
+      --bg-deep: #050711;
+      --bg-mid: #0b1024;
+      --panel-bg: rgba(11, 16, 36, 0.78);
+      --panel-border: rgba(120, 160, 255, 0.18);
+      --text-main: #e8eefc;
+      --text-muted: #93a4c8;
+      --accent-gold: #ffbf47;
+      --accent-cyan: #38e8ff;
+      --accent-mint: #34f5a8;
+      --accent-violet: #c084fc;
+      --accent-ice: #dceeff;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 42% 48%, #10193a 0%, var(--bg-mid) 42%, var(--bg-deep) 100%);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      user-select: none;
+    }
+
+    /* Main Canvas Stage */
+    #stage-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    #bloch-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #bloch-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Top-Left Title & Telemetry HUD */
+    #hud-left {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: min(360px, calc(100vw - 28px));
+      pointer-events: none;
+    }
+
+    .glass-card {
+      background: var(--panel-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      pointer-events: auto;
+    }
+
+    #title-card {
+      padding: 12px 15px;
+    }
+
+    #title-card h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #f4f7ff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(56, 232, 255, 0.14);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+    }
+
+    .badge-warn {
+      display: inline-block;
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(255, 191, 71, 0.14);
+      color: var(--accent-gold);
+      border: 1px solid rgba(255, 191, 71, 0.38);
+    }
+
+    .title-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .title-actions .btn {
+      flex: 1;
+      padding: 6px 8px;
+      font-size: 10.5px;
+    }
+
+    /* Scope & Conventions Modal */
+    #scope-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 7, 18, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #scope-modal.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      background: rgba(11, 16, 36, 0.96);
+      border: 1px solid rgba(56, 232, 255, 0.35);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-head h2 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #f4f7ff;
+    }
+
+    .modal-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #d6e1f8;
+    }
+
+    .modal-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .modal-item strong {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .modal-item code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent-gold);
+    }
+
+    #title-card p {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    /* Telemetry Card */
+    #telemetry-card {
+      padding: 11px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: border-color 0.2s ease;
+    }
+
+    #telemetry-card:hover {
+      border-color: rgba(56, 232, 255, 0.45);
+    }
+
+    .tel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .tel-title {
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tel-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .tel-cycle {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    .tel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 12px;
+      line-height: 1.45;
+    }
+
+    .tel-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tel-k {
+      color: var(--text-muted);
+    }
+
+    .tel-v {
+      color: #f2f6ff;
+      font-weight: 600;
+    }
+
+    .tel-divider {
+      grid-column: 1 / -1;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+      margin: 4px 0;
+    }
+
+    .tel-wide {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tel-highlight {
+      color: var(--accent-cyan);
+    }
+
+    .tel-gold {
+      color: var(--accent-gold);
+    }
+
+    .tel-mint {
+      color: var(--accent-mint);
+    }
+
+    /* Two starting points and their live field readings */
+    #duel-card {
+      display: none;
+      padding: 10px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      border-color: rgba(255, 191, 71, 0.35);
+    }
+
+    #duel-card.visible {
+      display: block;
+    }
+
+    .duel-title {
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-gold);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    .duel-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .duel-box {
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 8px;
+      padding: 6px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    /* Right Collapsible Control Panel */
+    #panel-toggle {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 30;
+      padding: 9px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--panel-border);
+      background: var(--panel-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    #panel-toggle:hover {
+      border-color: rgba(56, 232, 255, 0.45);
+    }
+
+    #control-panel {
+      position: fixed;
+      top: 58px;
+      right: 14px;
+      bottom: 42px;
+      width: 312px;
+      max-width: calc(100vw - 28px);
+      z-index: 25;
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+    }
+
+    #control-panel.collapsed {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #control-panel::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #control-panel::-webkit-scrollbar-thumb {
+      background: rgba(147, 164, 200, 0.28);
+      border-radius: 999px;
+    }
+
+    .sec-title {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sec-val {
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(147, 164, 200, 0.22);
+      outline: none;
+      margin: 4px 0 8px;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #091024;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.7);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+      border: 2px solid #091024;
+      box-shadow: 0 0 10px rgba(56, 232, 255, 0.7);
+      cursor: pointer;
+    }
+
+    /* Buttons & Segmented Controls */
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn-grid-1 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(147, 164, 200, 0.22);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover {
+      background: rgba(56, 232, 255, 0.12);
+      border-color: rgba(56, 232, 255, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(56, 232, 255, 0.2), rgba(192, 132, 252, 0.22));
+      border-color: rgba(56, 232, 255, 0.48);
+      color: #ffffff;
+    }
+
+    .btn.gold {
+      background: linear-gradient(135deg, rgba(255, 191, 71, 0.2), rgba(255, 130, 50, 0.16));
+      border-color: rgba(255, 191, 71, 0.48);
+      color: #fff3d6;
+    }
+
+    .btn.active {
+      background: rgba(56, 232, 255, 0.22);
+      border-color: var(--accent-cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 232, 255, 0.22);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 3px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      gap: 3px;
+    }
+
+    .segmented .btn {
+      border: none;
+      background: transparent;
+      padding: 7px 8px;
+      border-radius: 8px;
+    }
+
+    .segmented .btn.active {
+      background: rgba(56, 232, 255, 0.2);
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    /* Toggle Switches */
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: #d6e1f8;
+      cursor: pointer;
+    }
+
+    .switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      background: rgba(147, 164, 200, 0.25);
+      border-radius: 999px;
+      transition: background 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.2s ease;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .toggle-row input {
+      display: none;
+    }
+
+    .toggle-row input:checked + .switch {
+      background: var(--accent-cyan);
+    }
+
+    .toggle-row input:checked + .switch::after {
+      transform: translateX(16px);
+    }
+
+    /* Legend & Footer */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .leg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Web Audio Sonification Controls & Live Scope */
+    .audio-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(52, 245, 168, 0.35);
+      background: rgba(52, 245, 168, 0.08);
+      color: #d8ffef;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.18s ease;
+      margin-bottom: 8px;
+    }
+
+    .audio-btn:hover {
+      background: rgba(52, 245, 168, 0.16);
+      border-color: rgba(52, 245, 168, 0.65);
+    }
+
+    .audio-btn.on {
+      background: linear-gradient(135deg, rgba(52, 245, 168, 0.28), rgba(56, 232, 255, 0.22));
+      border-color: var(--accent-mint);
+      color: #ffffff;
+      box-shadow: 0 0 16px rgba(52, 245, 168, 0.25);
+    }
+
+    .audio-status-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.35);
+      color: var(--text-muted);
+    }
+
+    .audio-btn.on .audio-status-pill {
+      background: rgba(52, 245, 168, 0.22);
+      color: var(--accent-mint);
+    }
+
+    #audio-scope {
+      width: 100%;
+      height: 46px;
+      display: block;
+      border-radius: 8px;
+      background: rgba(4, 7, 18, 0.72);
+      border: 1px solid rgba(120, 160, 255, 0.16);
+      margin-top: 8px;
+    }
+
+    .meter-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 10px;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .meter-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .meter-lbl {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+    }
+
+    .meter-track {
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(147, 164, 200, 0.18);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    #footer-note {
+      position: fixed;
+      bottom: 10px;
+      left: 14px;
+      right: 14px;
+      z-index: 15;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: rgba(164, 182, 220, 0.72);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      gap: 12px;
+    }
+
+    #footer-hint {
+      color: rgba(190, 210, 250, 0.85);
+    }
+
+    @media (max-width: 768px) {
+      #hud-left {
+        max-width: calc(100vw - 115px);
+      }
+      #title-card p {
+        display: none;
+      }
+      #footer-hint {
+        display: none;
+      }
+      #control-panel {
+        width: calc(100vw - 28px);
+      }
+    }
+    /* Responsive controls and readouts */
+    .modal-box { max-width:630px; }
+    .modal-list { font-size:13px; line-height:1.55; }
+    .modal-item p { margin-top:8px; }
+    .modal-item .check-note { color:#b7c7de; font-size:12px; }
+    .modal-item strong { font-size:11.5px; }
+    .modal-item code { font-size:12px; }
+    .modal-item sub, .modal-item sup, #footer-note sub { font-size:.8em; line-height:0; }
+    .modal-head { position:sticky; top:-18px; margin-top:-18px; padding-top:16px; background:#0b1024; z-index:2; }
+    #footer-note b { color:#ffce78; margin-right:10px; }
+    #footer-note .signs { white-space:nowrap; color:#bdcbe4; }
+    @media(max-width:1060px) { #footer-note .signs { display:block; } }
+    .badge-warn {font-size:11px;letter-spacing:.01em;}
+    #footer-note {flex-wrap:wrap;row-gap:1px;}
+    :focus-visible { outline:2px solid var(--accent-cyan); outline-offset:3px; }
+    #hud-left { width:340px; max-height:calc(100dvh - 60px); overflow:auto; scrollbar-width:thin; }
+    #hud-left > * { flex-shrink:0; }
+    #tel-cycle { white-space:nowrap; }
+    .tel-title { min-width:0; line-height:1.32; }
+    .tel-header { gap:8px; }
+    .tel-dot { flex:none; }
+    .tel-wide { flex-wrap:wrap; gap:4px; }
+    .tel-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .tel-v { white-space:nowrap; }
+    #ring-note, #guard-note { font-size:11px; line-height:1.45; color:#b6c7e6; margin:7px 0; }
+    #ring-note.warn, #guard-note { color:var(--accent-gold); }
+    #guard-note:empty, #eq-note:empty, #coupling-warning:empty {display:none;}
+    #eq-note, #coupling-warning, #trail-info {
+      font: 11px/1.45 var(--font-sans);
+      margin-top:6px;
+    }
+    #eq-note, #coupling-warning {color:var(--accent-gold);}
+    #trail-info {color:#b7c7de;}
+    #t-eq {font-variant-numeric:tabular-nums;}
+    #t-eq-row {flex-wrap:wrap;}
+    .tel-row {flex-wrap:wrap;}
+    #btn-custom-ring:disabled { opacity:0.50; cursor:not-allowed; }
+    #control-panel { overscroll-behavior:contain; }
+    #control-panel > div { flex-shrink:0; }
+    #control-panel.collapsed { visibility:hidden; }
+    .modal-box { overscroll-behavior:contain; }
+    .modal-item code { overflow-wrap:anywhere; }
+    #btn-readings { display:none; }
+    #title-card h1 { flex-wrap:wrap; }
+    .title-actions { flex-wrap:wrap; }
+    #footer-note { line-height:1.4; }
+    @media(max-width:1060px), (max-height:565px) {
+      #hud-left { width:min(340px,calc(100vw - 114px)); max-width:none; top:10px; left:10px; max-height:calc(100dvh - 46px); }
+      #title-card { padding:10px 12px; }
+      #title-card h1 {font-size:14px;gap:4px;}
+      #title-card p, #footer-hint, .badge {display:none;}
+      .badge-warn {font-size:10px; margin-top:5px; padding:3px 5px;}
+      #panel-toggle { right:10px; top:10px; padding:9px; }
+      #btn-readings { display:block; }
+      #hud-left.folded #telemetry-card, #hud-left.folded #duel-card {display:none;}
+      #telemetry-card,#duel-card { background:rgba(9,14,34,.97); padding:10px; font-size:11px; }
+      .title-actions .btn { padding:6px; font-size:11px; min-width:52px; }
+      #control-panel { background:rgba(8,13,31,.98); bottom:16px; top:54px; }
+      #footer-note {font-size:10px; }
+      #hud-left:not(.folded) {width:min(340px,calc(100vw - 20px));}
+      #hud-left:not(.folded) h1 {padding-right:80px;}
+    }
+    @media (max-width:370px) {
+      #telemetry-card {font-size:10px;}
+      .tel-grid { gap:4px 7px; }
+      .tel-row {gap:2px;}
+      .title-actions .btn {padding:6px 4px;}
+    }
+    @media(prefers-reduced-motion:reduce){ * {transition:none !important;} }
+    /* Small screens: Controls open as a narrower side panel, so the ball stays in view beside it. */
+    @media (max-width:1060px), (max-height:565px) {
+      #control-panel { width:min(312px, 48vw); max-width:none; }
+    }
+    /* Phones held upright: Controls open as a bottom sheet, so the ball stays in view above it. */
+    @media (max-width:700px) and (orientation:portrait) {
+      #control-panel { top:auto; left:10px; right:10px; bottom:10px; width:auto;
+        height:42vh; height:42dvh; border-radius:16px; background:rgba(8,13,31,.95); }
+      #control-panel.collapsed { transform:translateY(calc(100% + 24px)); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Interactive Canvas -->
+  <div id="stage-wrap">
+    <canvas id="bloch-canvas"></canvas>
+  </div>
+
+  <!-- Top-Left Title & Live Telemetry HUD -->
+  <div id="hud-left">
+    <div id="title-card" class="glass-card">
+      <h1>
+        Bloch Ball Flow Explorer
+        <span class="badge">d = 2</span>
+      </h1>
+      <div class="badge-warn">Illustration only. Not a proof.</div>
+      <p>Two marbles start at the same height. Will they move the same way? Pause, then choose A/B comparison in Controls.</p>
+      <div class="title-actions">
+        <button id="btn-scope" class="btn" type="button">Guide</button>
+        <button id="btn-snapshot" class="btn primary" type="button">Snapshot</button>
+        <button id="btn-readings" class="btn" type="button" aria-controls="telemetry-card" aria-expanded="false">Readings</button>
+      </div>
+    </div>
+
+    <div id="telemetry-card" class="glass-card" role="button" tabindex="0" aria-label="Track the next marble" title="Select the next marble">
+      <div class="tel-header">
+        <span class="tel-title">
+          <span id="tel-dot" class="tel-dot" style="background:#ffbf47;color:#ffbf47;"></span>
+          <span id="tel-name">Tracked marble</span>
+        </span>
+        <span id="tel-cycle" class="tel-cycle">Next marble</span>
+      </div>
+      <div class="tel-grid">
+        <div class="tel-row"><span class="tel-k">p = &rho;<sub>00</sub></span><span id="t-p" class="tel-v">0.0000</span></div>
+        <div class="tel-row"><span class="tel-k">Radius R</span><span id="t-R" class="tel-v">0.0000</span></div>
+        <div class="tel-wide"><span class="tel-k">z = Re, Im(&rho;<sub>01</sub>)</span><span id="t-z" class="tel-v">0.000, 0.000</span></div>
+        <div class="tel-row"><span class="tel-k">|v| speed</span><span id="t-v" class="tel-v tel-mint">0.0000</span></div>
+        <div class="tel-row"><span class="tel-k">F<sub>00</sub></span><span id="t-f00" class="tel-v">0.0000</span></div>
+        <div class="tel-wide"><span class="tel-k">F<sub>01</sub> (Re, Im · Pauli)</span><span id="t-f01-ri" class="tel-v tel-highlight">0.000, 0.000</span></div>
+
+        <div class="tel-divider"></div>
+
+        <div class="tel-row"><span class="tel-k">a = |z|/&radic;p</span><span id="t-a" class="tel-v tel-gold">0.0000</span></div>
+        <div class="tel-row"><span class="tel-k">|F<sub>01</sub>|</span><span id="t-f01" class="tel-v tel-highlight">0.0000</span></div>
+        <div class="tel-wide"><span class="tel-k">Reference size (20/9) &times; a</span><span id="t-law" class="tel-v tel-gold">0.0000</span></div>
+        <div class="tel-wide"><span class="tel-k">Distance from (20/9)q</span><span id="t-res" class="tel-v tel-mint">0.0000</span></div>
+
+        <div id="t-eq-div" class="tel-divider" style="display:none;"></div>
+        <div id="t-eq-row" class="tel-wide" style="display:none;">
+          <span class="tel-k">Est. Z* / p*</span>
+          <span id="t-eq" class="tel-v tel-highlight">—</span>
+        </div>
+        <div id="t-eig-row" class="tel-wide" style="display:none;">
+          <span class="tel-k">Est. &lambda;<sub>&perp;</sub>, &lambda;<sub>z</sub></span>
+          <span id="t-eig" class="tel-v">—</span>
+        </div>
+      </div>
+      <div id="eq-note" role="status"></div>
+      <div id="guard-note"></div>
+    </div>
+
+    <!-- Side-by-side comparison -->
+    <div id="duel-card" class="glass-card">
+      <div class="duel-title">A/B comparison · Live readings</div>
+      <div class="duel-grid">
+        <div class="duel-box">
+          <div style="color:#dceeff;font-weight:700;margin-bottom:2px;">A start (a = 0)</div>
+          <div>Re F<sub>01</sub> = <span id="duel-a" style="color:#ffffff;font-weight:700;">0.000000</span></div>
+        </div>
+        <div class="duel-box">
+          <div style="color:#ffbf47;font-weight:700;margin-bottom:2px;">B start (a = 1/2)</div>
+          <div>Re F<sub>01</sub> = <span id="duel-b" style="color:#ffbf47;font-weight:700;">—</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel Toggle -->
+  <button id="panel-toggle" aria-controls="control-panel" type="button" aria-label="Toggle Controls">
+    <span id="panel-toggle-icon">&#9881;</span> Controls
+  </button>
+
+  <!-- Right Glassmorphic Control Panel -->
+  <aside id="control-panel" class="glass-card">
+    <!-- Live Web Audio Sonification -->
+    <div>
+      <div class="sec-title">
+        <span>Sound from motion</span>
+        <span id="val-vol" class="sec-val">65%</span>
+      </div>
+      <button id="btn-sound" class="audio-btn" type="button">
+        <span id="sound-btn-label">&#128263; Sound OFF</span>
+        <span id="sound-status" class="audio-status-pill">CLICK TO ENABLE</span>
+      </button>
+      <input id="slider-vol" aria-label="Sound volume" type="range" min="0" max="1" step="0.01" value="0.65" />
+      <div class="segmented">
+        <button id="btn-audio-chorus" class="btn active" type="button">Full Chorus (6)</button>
+        <button id="btn-audio-solo" class="btn" type="button">Solo Selected</button>
+      </div>
+      <canvas id="audio-scope" width="280" height="46"></canvas>
+      <div class="meter-grid">
+        <div class="meter-item">
+          <div class="meter-lbl"><span>|v| Volume</span><span id="m-v-val">0.00</span></div>
+          <div class="meter-track"><div id="m-v-bar" class="meter-fill" style="background:#34f5a8;"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-lbl"><span>p Pitch</span><span id="m-p-val">165 Hz</span></div>
+          <div class="meter-track"><div id="m-p-bar" class="meter-fill" style="background:#38e8ff;"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-lbl"><span>R Brightness</span><span id="m-r-val">0.00</span></div>
+          <div class="meter-track"><div id="m-r-bar" class="meter-fill" style="background:#c084fc;"></div></div>
+        </div>
+        <div class="meter-item">
+          <div class="meter-lbl"><span>|F<sub>01</sub>| Overtones</span><span id="m-f-val">0.00</span></div>
+          <div class="meter-track"><div id="m-f-bar" class="meter-fill" style="background:#ffbf47;"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- View Mode -->
+    <div>
+      <div class="sec-title">View Mode</div>
+      <div class="segmented">
+        <button id="btn-mode-3d" class="btn active" type="button">3D Bloch Ball</button>
+        <button id="btn-mode-2d" class="btn" type="button">2D projection</button>
+      </div>
+    </div>
+
+    <!-- Coupling g -->
+    <div>
+      <div class="sec-title">
+        <span>Current coupling g</span>
+        <span id="val-g" class="sec-val">0.00</span>
+      </div>
+      <input id="slider-g" aria-label="Coupling g" aria-describedby="trail-info coupling-warning" type="range" min="0" max="2.5" step="0.01" value="0" />
+      <div class="btn-grid-2">
+        <button class="btn g-preset active" data-g="0" type="button">g = 0</button>
+        <button class="btn g-preset" data-g="0.5" type="button">g = 0.5</button>
+        <button class="btn g-preset" data-g="1" type="button">g = 1.0</button>
+        <button class="btn g-preset" data-g="2" type="button">g = 2.0</button>
+      </div>
+      <div id="trail-info">Changing g restarts the trails from the current positions.</div>
+      <div id="coupling-warning" role="status"></div>
+    </div>
+
+    <!-- Launch Presets -->
+    <div>
+      <div class="sec-title">Launch Presets</div>
+      <div class="btn-grid-1">
+        <button id="btn-fountain" class="btn primary" type="button">Fountain · center + 12 marbles</button>
+        <button id="btn-duel" class="btn gold" type="button">A/B comparison</button>
+        <button id="btn-fan" class="btn" type="button">Fan · 9 starting points</button>
+        <button id="btn-ring-sym" class="btn" type="button">Ring · 16 marbles</button>
+      </div>
+    </div>
+
+    <!-- Playback & Speed -->
+    <div>
+      <div class="sec-title">
+        <span>Playback speed</span>
+        <span id="val-speed" class="sec-val">0.70x</span>
+      </div>
+      <input id="slider-speed" aria-label="Playback speed" type="range" min="0.1" max="2.5" step="0.05" value="0.7" />
+      <div class="btn-grid-2">
+        <button id="btn-pause" class="btn" type="button">Pause</button>
+        <button id="btn-clear" class="btn" type="button">Clear Trails</button>
+      </div>
+    </div>
+
+    <!-- Custom Ring Drop -->
+    <div>
+      <div class="sec-title">
+        <span>Start · s = &radic;p</span>
+        <span id="val-s" class="sec-val">0.04</span>
+      </div>
+      <input id="slider-s" aria-label="Starting square root of p" type="range" min="0.01" max="0.50" step="0.01" value="0.04" />
+
+      <div class="sec-title">
+        <span>Tilt · a = |z| / &radic;p</span>
+        <span id="val-a" class="sec-val">0.50</span>
+      </div>
+      <input id="slider-a" aria-label="Starting tilt magnitude" type="range" min="0" max="0.95" step="0.01" value="0.50" />
+
+      <button id="btn-custom-ring" class="btn primary" style="width:100%;" type="button" aria-describedby="ring-note">Add ring · 12 marbles</button>
+      <div id="ring-note" role="status" aria-live="polite"></div>
+    </div>
+
+    <!-- Display Toggles -->
+    <div>
+      <div class="sec-title">Visual Overlays</div>
+      <div class="toggle-list">
+        <label class="toggle-row">
+          <span>South Pole Pinwheel</span>
+          <input id="chk-pinwheel" type="checkbox" checked />
+          <span class="switch"></span>
+        </label>
+        <label class="toggle-row">
+          <span>Auto-Orbit Camera</span>
+          <input id="chk-orbit" type="checkbox" checked />
+          <span class="switch"></span>
+        </label>
+        <label class="toggle-row">
+          <span>Long Luminous Trails</span>
+          <input id="chk-trails" type="checkbox" checked />
+          <span class="switch"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="legend">
+      <div class="leg-item"><span class="leg-dot" style="background:#dceeff;"></span>A start (a = 0)</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#ffbf47;"></span>B start (a = 1/2)</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#38e8ff;"></span>Ring / height guide</div>
+      <div class="leg-item"><span class="leg-dot" style="background:#34f5a8;"></span>Added marble</div>
+    </div>
+  </aside>
+
+  <!-- Scope & Conventions Modal -->
+  <div id="scope-modal" role="dialog" aria-modal="true" aria-labelledby="scope-modal-title">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="scope-modal-title">A guide to the Bloch ball</h2>
+        <button id="btn-scope-close" class="btn" type="button" style="padding:5px 10px;">Close</button>
+      </div>
+      <div class="modal-list">
+        <div class="modal-item">
+          <strong>1. Try a prediction</strong>
+          Each marble represents a two-by-two matrix. The <em>field</em> gives the speed and direction at each position. The slider <code>g</code> changes the strength of a logarithmic term in this rule. Set <code>g = 0</code>, pause and choose <b>A/B comparison</b> in Controls. Both marbles start at the same height. A lies on the axis and B sits just off it. Compare their readings for <code>Re F<sub>01</sub></code>, then press Play. On a phone, tap Readings to see the numbers.
+        </div>
+        <div class="modal-item">
+          <strong>2. A separate result · internally accepted, unreleased</strong>
+          Imagine repeating the setup closer and closer to the south pole. For <code>d = 2</code> and <code>g = 0</code>, let <code>p = s²</code> with <code>s → 0<sup>+</sup></code>. Write <code>z</code> for the upper-right matrix entry. The two families of full-rank starting states have <code>z = 0</code> on A and <code>z = s/2</code> on B. Both approach the same state, yet <code>Re F<sub>01</sub></code> tends to <code>0</code> on A and <code>10/9</code> on B. No single value at the pole can make the field continuous along both approaches.
+          <p>The team checked this result separately in Coq. It concerns the starting states. It leaves open whether a trajectory can start at the pole and makes no claim for <code>g ≠ 0</code>.</p>
+          <p class="check-note">The proof checker ran on the project modules without recursively rechecking their dependencies. A known checker limitation remains relevant (CVE-2026-72704).</p>
+        </div>
+        <div class="modal-item">
+          <strong>3. What the numbers mean</strong>
+          The readout tracks one marble. Its label records the start. The readings change as the marble moves. The height gives <code>p = (1 + Z)/2</code>. The off-diagonal entry is <code>z = ρ<sub>01</sub></code>. Write <code>q = z/√p</code> and <code>a = |q|</code>. The distance shown is <code>|F<sub>01</sub> − (20/9)q|</code>. This exploratory comparison measures how far the current field entry lies from a reference value. It does not measure integration accuracy.
+        </div>
+        <div class="modal-item">
+          <strong>4. How the calculation was checked</strong>
+          <b>Illustration only. Not a proof.</b> A separate numerical check compared this field calculation with its written specification on 1,587 states at each of eight sample values of <code>g</code> (0, 0.013, 0.08, 0.5, 1, 1.7, 2 and 2.5). The largest reported absolute difference was <code>3.13 × 10<sup>−15</sup></code>. This test sampled the formula directly, so it could include <code>0.013</code> between slider marks. <p>A second check used 64 states at each of the 251 slider settings. Across these 16,064 comparisons, the largest absolute difference among six real components was about <code>1.78 × 10<sup>−14</sup></code>.</p>
+          <p>Both checks cover only their samples. They give no error bound for other inputs or for animated paths.</p>
+        </div>
+        <div class="modal-item">
+          <strong>5. Reading the picture</strong>
+          The animation approximates motion with fourth-order Runge–Kutta steps (RK4). In 2D, the arrows use <code>Y = 0</code>, while projected marbles can have other Y values. The pinwheel magnifies a region near the south pole. Changing <code>g</code> keeps each marble in place and starts a fresh trail. Select a preset again to repeat its launch at the new setting.
+          <p>The cyan guide marks the estimated height of a possible resting point on the axis. The estimate comes from a numerical search, and a marble may never reach it. If the estimate lies beyond the radius limit, the readout flags it and the guide is hidden in both views. A missing guide alone tells you nothing about whether a resting point exists.</p>
+        </div>
+        <div class="modal-item">
+          <strong>6. Numerical limits</strong>
+          The simulation limits the radius to <code>0.99995</code>. A warning marks a tracked path if this limit clips a step, including an intermediate stage. Clipping can change the path. The field calculation also rescales inputs when <code>R² ≥ 0.999999</code> and uses a local approximation near <code>R = 0</code>. Custom launches refuse starts outside the allowed region.
+        </div>
+        <div class="modal-item">
+          <strong>7. Coordinate signs</strong>
+          In the standard Pauli convention, <code>ρ<sub>01</sub> = (X − iY)/2</code> and <code>F<sub>01</sub> = (dX/dt − i dY/dt)/2</code>. In particular <code>Im F<sub>01</sub> = −(dY/dt)/2</code>. Also <code>F<sub>00</sub> = (dZ/dt)/2</code>. Here <code>t</code> is model time.
+        </div>
+        <div class="modal-item">
+          <strong>8. What you hear</strong>
+          Pitch follows <code>p</code>. The launch chime and overtones use <code>|F<sub>01</sub>|</code>. Four evenly spaced marbles supply the launch chimes for a custom ring of twelve. Loudness follows speed. Brightness follows the radius <code>R</code>. Purity equals <code>(1+R²)/2</code>. The sound is an artistic mapping of the numbers. No physical interpretation is assumed.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Scientific Footer -->
+  <div id="footer-note">
+    <span><b>Illustration only. Not a proof.</b> <span class="signs">ρ<sub>01</sub> = (X − iY)/2 · Im F<sub>01</sub> = −(dY/dt)/2</span></span>
+    <span id="footer-hint">Drag to orbit · Scroll to zoom · Click inside to add a marble</span>
+  </div>
+
+  <script>
+    /* =========================================================================
+       COORDINATE & SIGN-CONVENTION HEADER (PAULI)
+       - Standard Pauli Bloch parameterization:
+           rho = (I + X*sigma_x + Y*sigma_y + Z*sigma_z) / 2
+               = [[ (1 + Z)/2, (X - i*Y)/2 ],
+                  [ (X + i*Y)/2, (1 - Z)/2 ]]
+       - p = rho_00 = (1 + Z)/2,  z = rho_01 = (X - i*Y)/2
+       - X = 2*Re(rho_01),  Y = -2*Im(rho_01),  Z = 2*p - 1
+       - Matrix derivative entries:
+           F_00 = dZ / 2,  Re(F_01) = dX / 2,  Im(F_01) = -dY / 2
+       - Numerical illustration only. See the guide for sample checks and limits.
+       ========================================================================= */
+    (() => {
+      "use strict";
+
+      /* =======================================================================
+         1. MATRIX FIELD (M_F(2, g) IN BLOCH COORDINATES)
+         ======================================================================= */
+
+      /**
+       * Exact closed-form Bloch vector field M_F(2, g) at (X, Y, Z)
+       * with R^2 = X^2 + Y^2 + Z^2 < 1 and p = (1 + Z) / 2 > 0.
+       */
+      function computeField(X, Y, Z, g) {
+        let R2 = X * X + Y * Y + Z * Z;
+        if (R2 >= 0.999999) {
+          const s = Math.sqrt(0.999998 / R2);
+          X *= s; Y *= s; Z *= s;
+          R2 = 0.999998;
+        }
+        const R = Math.sqrt(R2);
+        const p = Math.max((1 + Z) * 0.5, 1e-12);
+        const sq = Math.sqrt(p);
+        const A = 2 * (1 - sq);
+        const B = R2;
+        const S = A + B;
+        const S2 = S * S;
+        const aa = -(1 + B / S2) / sq;
+        const kap = -4 * A / S2;
+
+        let beta = 0;
+        if (g !== 0) {
+          beta = (R > 1e-7) ? (Math.log((1 + R) / (1 - R)) / R) : (2 + (2 / 3) * R2);
+        }
+
+        const c_rad = -2 * (kap + g * beta) * (1 - R2);
+        const dX = 2 * aa * Z * X + c_rad * X;
+        const dY = 2 * aa * Z * Y + c_rad * Y;
+        const dZ = -2 * aa * (1 - Z * Z) + c_rad * Z;
+
+        return {
+          dX, dY, dZ,
+          speed: Math.hypot(dX, dY, dZ),
+          F00: dZ * 0.5,
+          ReF01: dX * 0.5,
+          ImF01: -dY * 0.5,
+          absF01: Math.hypot(dX, dY) * 0.5,
+          p,
+          R
+        };
+      }
+
+      /**
+       * Clamp state strictly inside the open Bloch ball R <= 0.99995 and p >= 1e-7.
+       */
+      const MAX_BLOCH_R = 0.99995;
+      let guardEvents = 0;
+      function clampBloch(X, Y, Z) {
+        if (Z < -1 + 2e-7 || Z > MAX_BLOCH_R || X*X+Y*Y+Z*Z > MAX_BLOCH_R*MAX_BLOCH_R) guardEvents++;
+        const minZ = -1 + 2e-7;
+        if (Z < minZ) Z = minZ;
+        if (Z > 0.99995) Z = 0.99995;
+        const R2 = X * X + Y * Y + Z * Z;
+        const maxR = MAX_BLOCH_R;
+        if (R2 > maxR * maxR) {
+          const s = maxR / Math.sqrt(R2);
+          X *= s; Y *= s; Z *= s;
+        }
+        return [X, Y, Z];
+      }
+
+      /**
+       * 4th-order Runge-Kutta (RK4) integration with small substeps.
+       */
+      function rk4Step(marble, dtTotal, g) {
+        const dtSubMax = 0.004;
+        const steps = Math.max(1, Math.ceil(dtTotal / dtSubMax));
+        const h = dtTotal / steps;
+
+        let X = marble.X, Y = marble.Y, Z = marble.Z;
+
+        for (let i = 0; i < steps; i++) {
+          const k1 = computeField(X, Y, Z, g);
+          const p2 = clampBloch(X + 0.5 * h * k1.dX, Y + 0.5 * h * k1.dY, Z + 0.5 * h * k1.dZ);
+          const k2 = computeField(p2[0], p2[1], p2[2], g);
+          const p3 = clampBloch(X + 0.5 * h * k2.dX, Y + 0.5 * h * k2.dY, Z + 0.5 * h * k2.dZ);
+          const k3 = computeField(p3[0], p3[1], p3[2], g);
+          const p4 = clampBloch(X + h * k3.dX, Y + h * k3.dY, Z + h * k3.dZ);
+          const k4 = computeField(p4[0], p4[1], p4[2], g);
+
+          const next = clampBloch(
+            X + (h / 6) * (k1.dX + 2 * k2.dX + 2 * k3.dX + k4.dX),
+            Y + (h / 6) * (k1.dY + 2 * k2.dY + 2 * k3.dY + k4.dY),
+            Z + (h / 6) * (k1.dZ + 2 * k2.dZ + 2 * k3.dZ + k4.dZ)
+          );
+          X = next[0]; Y = next[1]; Z = next[2];
+        }
+
+        marble.X = X;
+        marble.Y = Y;
+        marble.Z = Z;
+      }
+
+      /**
+       * Numerical bisection for North Pole coaxial equilibrium p_eq(g) on p in (0.5, 0.999999)
+       * where dZ(0, 0, 2p - 1, g) = 0 for g > 0.
+       */
+      function findEquilibrium(g) {
+        if (g <= 1e-6) return null;
+        let lo = 0.500001;
+        let hi = 0.999999;
+        const fLo = computeField(0, 0, 2 * lo - 1, g).dZ;
+        const fHi = computeField(0, 0, 2 * hi - 1, g).dZ;
+        if (fLo <= 0 || fHi >= 0) return null;
+
+        for (let i = 0; i < 60; i++) {
+          const mid = 0.5 * (lo + hi);
+          const fMid = computeField(0, 0, 2 * mid - 1, g).dZ;
+          if (fMid > 0) lo = mid;
+          else hi = mid;
+        }
+        const pEq = 0.5 * (lo + hi);
+        const zEq = 2 * pEq - 1;
+        // Numerical Jacobian eigenvalues at axial equilibrium (0, 0, zEq)
+        const eps = Math.min(1e-5, (1 - zEq) / 4);
+        const lamPerp = computeField(eps, 0, zEq, g).dX / eps;
+        const lamZ = (computeField(0, 0, zEq + eps, g).dZ - computeField(0, 0, zEq - eps, g).dZ) / (2 * eps);
+        return { pEq, zEq, lamPerp, lamZ };
+      }
+
+      /* =======================================================================
+         1B. LIVE WEB AUDIO SONIFICATION ENGINE (FLOW READINGS)
+         ======================================================================= */
+      class FlowAudioEngine {
+        constructor() {
+          this.ctx = null;
+          this.enabled = false;
+          this.mode = "chorus"; // "chorus" | "solo"
+          this.volume = 0.65;
+          this.masterGain = null;
+          this.analyser = null;
+          this.reverbSend = null;
+          this.voices = [];
+          this.noiseBuffer = null;
+          this.scopeData = new Uint8Array(256);
+        }
+
+        init() {
+          if (this.ctx) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0;
+
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 512;
+          this.scopeData = new Uint8Array(this.analyser.frequencyBinCount);
+
+          // Subtle algorithmic stereo delay / reverb tail
+          const delayL = this.ctx.createDelay(1.0);
+          const delayR = this.ctx.createDelay(1.0);
+          delayL.delayTime.value = 0.23;
+          delayR.delayTime.value = 0.31;
+
+          const fbL = this.ctx.createGain();
+          const fbR = this.ctx.createGain();
+          fbL.gain.value = 0.34;
+          fbR.gain.value = 0.34;
+
+          const revFilter = this.ctx.createBiquadFilter();
+          revFilter.type = "lowpass";
+          revFilter.frequency.value = 2400;
+
+          const revWet = this.ctx.createGain();
+          revWet.gain.value = 0.32;
+
+          this.reverbSend = this.ctx.createGain();
+          this.reverbSend.gain.value = 1.0;
+
+          this.reverbSend.connect(revFilter);
+          revFilter.connect(delayL);
+          revFilter.connect(delayR);
+          delayL.connect(fbL); fbL.connect(delayR);
+          delayR.connect(fbR); fbR.connect(delayL);
+          delayL.connect(revWet);
+          delayR.connect(revWet);
+
+          revWet.connect(this.masterGain);
+          this.masterGain.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+
+          // Soft white noise buffer for sculptural breath layer
+          const sr = this.ctx.sampleRate;
+          this.noiseBuffer = this.ctx.createBuffer(1, sr * 2, sr);
+          const data = this.noiseBuffer.getChannelData(0);
+          for (let i = 0; i < data.length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          // Create 6 continuous flow voices
+          for (let i = 0; i < 6; i++) {
+            const osc1 = this.ctx.createOscillator();
+            osc1.type = "sine";
+            const osc2 = this.ctx.createOscillator();
+            osc2.type = "triangle";
+
+            const osc2Gain = this.ctx.createGain();
+            osc2Gain.gain.value = 0.14;
+
+            const noise = this.ctx.createBufferSource();
+            noise.buffer = this.noiseBuffer;
+            noise.loop = true;
+
+            const noiseFilter = this.ctx.createBiquadFilter();
+            noiseFilter.type = "bandpass";
+            noiseFilter.frequency.value = 600;
+            noiseFilter.Q.value = 1.4;
+
+            const noiseGain = this.ctx.createGain();
+            noiseGain.gain.value = 0.04;
+
+            const voiceFilter = this.ctx.createBiquadFilter();
+            voiceFilter.type = "lowpass";
+            voiceFilter.frequency.value = 900;
+            voiceFilter.Q.value = 0.8;
+
+            const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+            const voiceGain = this.ctx.createGain();
+            voiceGain.gain.value = 0;
+
+            osc1.connect(voiceFilter);
+            osc2.connect(osc2Gain);
+            osc2Gain.connect(voiceFilter);
+            noise.connect(noiseFilter);
+            noiseFilter.connect(noiseGain);
+            noiseGain.connect(voiceFilter);
+
+            if (panner) {
+              voiceFilter.connect(panner);
+              panner.connect(voiceGain);
+            } else {
+              voiceFilter.connect(voiceGain);
+            }
+
+            voiceGain.connect(this.masterGain);
+            voiceGain.connect(this.reverbSend);
+
+            osc1.start();
+            osc2.start();
+            noise.start();
+
+            this.voices.push({
+              osc1, osc2, osc2Gain, noiseFilter, noiseGain, voiceFilter, panner, voiceGain
+            });
+          }
+        }
+
+        toggle() {
+          this.init();
+          if (!this.ctx) return false;
+          this.enabled = !this.enabled;
+          if (this.enabled && this.ctx.state === "suspended") {
+            this.ctx.resume();
+          }
+          const now = this.ctx.currentTime;
+          this.masterGain.gain.setTargetAtTime(this.enabled ? this.volume * 0.45 : 0, now, 0.06);
+          return this.enabled;
+        }
+
+        setVolume(v) {
+          this.volume = v;
+          if (this.ctx && this.enabled) {
+            this.masterGain.gain.setTargetAtTime(this.volume * 0.45, this.ctx.currentTime, 0.05);
+          }
+        }
+
+        /**
+         * South Pole Launch Strike (Tear Transient):
+         * Gain & harmonic shimmer are strictly proportional to initial |F_01|.
+         * Path A (|F_01| = 0) launches in pure silence.
+         */
+        triggerLaunchStrike(absF01, X) {
+          if (!this.enabled || !this.ctx || absF01 < 1e-4) return;
+          if (this.ctx.state === "suspended") this.ctx.resume();
+
+          const now = this.ctx.currentTime;
+          const norm = Math.min(1, absF01 / (20 / 9)); // 10/9 -> 0.5, 20/9 -> 1.0
+          const baseFreq = 260 + norm * 320; // crystal chime pitch scales with tear magnitude
+
+          const osc = this.ctx.createOscillator();
+          const overtone = this.ctx.createOscillator();
+          osc.type = "sine";
+          overtone.type = "triangle";
+          osc.frequency.setValueAtTime(baseFreq, now);
+          overtone.frequency.setValueAtTime(baseFreq * 2.003, now);
+
+          const ovGain = this.ctx.createGain();
+          ovGain.gain.setValueAtTime(0.12 + norm * 0.28, now);
+
+          const env = this.ctx.createGain();
+          const peak = Math.min(0.24, norm * 0.22);
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.exponentialRampToValueAtTime(peak, now + 0.014);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.55 + norm * 0.45);
+
+          const panner = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+          osc.connect(env);
+          overtone.connect(ovGain);
+          ovGain.connect(env);
+
+          if (panner) {
+            panner.pan.setValueAtTime(Math.max(-1, Math.min(1, X)), now);
+            env.connect(panner);
+            panner.connect(this.masterGain);
+            panner.connect(this.reverbSend);
+          } else {
+            env.connect(this.masterGain);
+            env.connect(this.reverbSend);
+          }
+
+          osc.start(now);
+          overtone.start(now);
+          osc.stop(now + 1.1);
+          overtone.stop(now + 1.1);
+        }
+
+        /**
+         * Continuous Flow Breath & Swell:
+         * Updates active voices strictly from live (|v|, p, R, |F_01|, X).
+         */
+        update(marbles, heroIndex, g, paused) {
+          if (!this.ctx || !this.enabled) return;
+          const now = this.ctx.currentTime;
+
+          let activeList = [];
+          if (!paused && marbles.length > 0) {
+            if (this.mode === "solo") {
+              const m = marbles[Math.min(heroIndex, marbles.length - 1)];
+              activeList = [m];
+            } else {
+              // Pick hero + up to 5 evenly spaced marbles
+              const step = Math.max(1, Math.floor(marbles.length / 6));
+              const seen = new Set();
+              if (marbles[heroIndex]) {
+                activeList.push(marbles[heroIndex]);
+                seen.add(heroIndex);
+              }
+              for (let i = 0; i < marbles.length && activeList.length < 6; i += step) {
+                if (!seen.has(i)) {
+                  activeList.push(marbles[i]);
+                  seen.add(i);
+                }
+              }
+            }
+          }
+
+          const voiceScale = activeList.length > 0 ? (1 / Math.sqrt(activeList.length)) : 1;
+
+          for (let i = 0; i < this.voices.length; i++) {
+            const v = this.voices[i];
+            const m = activeList[i];
+            if (!m) {
+              v.voiceGain.gain.setTargetAtTime(0, now, 0.08);
+              continue;
+            }
+
+            const f = computeField(m.X, m.Y, m.Z, g);
+            // 1. Pitch strictly tracks height p in [0, 1] -> ~165 Hz to ~520 Hz (pan-flute / ocarina range)
+            const freq = 165 + 355 * Math.max(0, Math.min(1, f.p));
+            // 2. Overtone richness driven by |F_01|
+            const tearNorm = Math.min(1, f.absF01 / (20 / 9));
+            // 3. Gain tracks velocity magnitude |v(t)| (fades smoothly to 0 as |v| -> 0)
+            const velNorm = Math.min(1, f.speed / 4.2);
+            const targetGain = velNorm * 0.24 * voiceScale;
+            // 4. Filter cutoff brightness tracks Bloch radius R (warm inside, glassy near R -> 1)
+            const cutoff = 260 + Math.pow(Math.max(0, Math.min(1, f.R)), 2.2) * 3200;
+
+            v.osc1.frequency.setTargetAtTime(freq, now, 0.04);
+            v.osc2.frequency.setTargetAtTime(freq * (1.5 + 0.004 * (i - 2)), now, 0.04);
+            v.osc2Gain.gain.setTargetAtTime(0.06 + tearNorm * 0.22, now, 0.05);
+            v.noiseFilter.frequency.setTargetAtTime(freq * 2.5, now, 0.05);
+            v.noiseGain.gain.setTargetAtTime(velNorm * 0.045, now, 0.05);
+            v.voiceFilter.frequency.setTargetAtTime(cutoff, now, 0.05);
+            if (v.panner) {
+              v.panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, m.X)), now, 0.05);
+            }
+            v.voiceGain.gain.setTargetAtTime(targetGain, now, 0.06);
+          }
+        }
+      }
+
+      const audioEngine = new FlowAudioEngine();
+
+      /* =======================================================================
+         2. APPLICATION STATE
+         ======================================================================= */
+      const state = {
+        mode: "3d", // "3d" | "2d"
+        g: 0.0,
+        eq: null,
+        speed: 0.7,
+        paused: false,
+        showPinwheel: true,
+        autoOrbit: true,
+        longTrails: true,
+        duelMode: false,
+
+        // Camera (3D spherical orbit)
+        yaw: 0.55,
+        pitch: 0.28,
+        zoom: 1.0,
+        isDragging: false,
+        dragMoved: false,
+        lastPointerX: 0,
+        lastPointerY: 0,
+
+        // Marbles
+        marbles: [],
+        heroIndex: 0,
+        nextId: 1,
+
+        // Precomputed Pinwheel arrows
+        pinwheelArrows: []
+      };
+
+      function buildPinwheelArrows() {
+        const arrows = [];
+        const tilts = [0.25, 0.50, 0.75, 0.92];
+        const angles = 16;
+        const s0 = 0.022;
+        const p0 = s0 * s0;
+        const z0 = 2 * p0 - 1;
+
+        for (const a of tilts) {
+          for (let k = 0; k < angles; k++) {
+            const th = (k / angles) * Math.PI * 2;
+            const rXY = 2 * a * s0;
+            const X = rXY * Math.cos(th);
+            const Y = rXY * Math.sin(th);
+            const fld = computeField(X, Y, z0, state.g);
+            // Place arrow visually on a clean disk just above South Pole
+            const visR = 0.055 + a * 0.24;
+            const bx = visR * Math.cos(th);
+            const by = visR * Math.sin(th);
+            const bz = -0.965;
+            const mag = fld.absF01; // approaches (20/9)*a
+            const arrowLen = Math.min(0.11, mag * 0.044);
+            const dirX = Math.cos(th);
+            const dirY = Math.sin(th);
+            arrows.push({
+              x0: bx, y0: by, z0: bz,
+              x1: bx + dirX * arrowLen,
+              y1: by + dirY * arrowLen,
+              z1: bz + fld.F00 * 0.025,
+              a, mag
+            });
+          }
+        }
+        state.pinwheelArrows = arrows;
+      }
+      function addMarble(X, Y, Z, color, label, kind, silentStrike) {
+        const before = guardEvents;
+        const clamped = clampBloch(X, Y, Z);
+        const m = {
+          id: state.nextId++,
+          guarded: guardEvents !== before,
+          X: clamped[0],
+          Y: clamped[1],
+          Z: clamped[2],
+          color,
+          label,
+          kind,
+          trail: [{ X: clamped[0], Y: clamped[1], Z: clamped[2] }]
+        };
+        state.marbles.push(m);
+        if (!silentStrike) {
+          const f0 = computeField(m.X, m.Y, m.Z, state.g);
+          audioEngine.triggerLaunchStrike(f0.absF01, m.X);
+        }
+        return state.marbles.length - 1;
+      }
+
+      function hslColorForAngle(frac) {
+        // Blend between golden-amber (#ffbf47), turquoise-cyan (#38e8ff), violet-magenta (#c084fc)
+        const stops = [
+          [255, 191, 71],
+          [56, 232, 255],
+          [192, 132, 252],
+          [255, 191, 71]
+        ];
+        const t = ((frac % 1) + 1) % 1 * 3;
+        const idx = Math.floor(t);
+        const f = t - idx;
+        const c0 = stops[idx];
+        const c1 = stops[idx + 1];
+        const r = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+        const g = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+        const b = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+        return `rgb(${r},${g},${b})`;
+      }
+
+      function launchFountainBurst() {
+        state.marbles = [];
+        state.duelMode = false;
+        document.getElementById("duel-card").classList.remove("visible");
+
+        const s = 0.05;
+        const p = s * s;
+        const Z = 2 * p - 1;
+
+        // Path A (coaxial spine — |F_01| = 0, silent launch)
+        addMarble(0, 0, Z, "#dceeff", "A start (a = 0)", "pathA");
+
+        // 12-marble ring at a = 0.50
+        const a = 0.50;
+        const rXY = 2 * a * s;
+        let heroIdx = 1;
+        for (let k = 0; k < 12; k++) {
+          const th = (k / 12) * Math.PI * 2;
+          const col = (k === 0) ? "#ffbf47" : hslColorForAngle(k / 12);
+          const lbl = (k === 0) ? "B start (initial a = 0.50)" : `Ring #${k + 1} (initial a = 0.50)`;
+          // Trigger strikes on a few representative angles so chorus chimes cleanly
+          const silent = (k % 3 !== 0);
+          const idx = addMarble(rXY * Math.cos(th), rXY * Math.sin(th), Z, col, lbl, k === 0 ? "pathB" : "halo", silent);
+          if (k === 0) heroIdx = idx;
+        }
+        state.heroIndex = heroIdx;
+      }
+
+      function launchDuel() {
+        state.marbles = [];
+        state.duelMode = true;
+        document.getElementById("duel-card").classList.add("visible");
+
+        const s = 0.025;
+        const p = s * s;
+        const Z = 2 * p - 1;
+
+        addMarble(0, 0, Z, "#dceeff", "A start (a = 0)", "pathA");
+        const idxB = addMarble(2 * 0.5 * s, 0, Z, "#ffbf47", "B start (a = 1/2)", "pathB");
+        state.heroIndex = idxB;
+      }
+
+      function launchSlopeFan() {
+        state.marbles = [];
+        state.duelMode = false;
+        document.getElementById("duel-card").classList.remove("visible");
+
+        const s = 0.04;
+        const p = s * s;
+        const Z = 2 * p - 1;
+        const tilts = [-0.90, -0.70, -0.50, -0.25, 0, 0.25, 0.50, 0.70, 0.90];
+
+        let heroIdx = 4;
+        tilts.forEach((a, i) => {
+          const col = (a === 0) ? "#dceeff" : (Math.abs(a - 0.50) < 0.02 ? "#ffbf47" : hslColorForAngle((a + 1) * 0.5));
+          const lbl = `Fan (initial Re q = ${a >= 0 ? "+" : ""}${a.toFixed(2)})`;
+          const idx = addMarble(2 * a * s, 0, Z, col, lbl, a === 0 ? "pathA" : "halo", i % 2 === 1);
+          if (Math.abs(a - 0.50) < 0.02) heroIdx = idx;
+        });
+        state.heroIndex = heroIdx;
+      }
+
+      function launchAzimuthalRing() {
+        state.marbles = [];
+        state.duelMode = false;
+        document.getElementById("duel-card").classList.remove("visible");
+
+        // 16 marbles on a horizontal ring at constant Z and radius, showing exact Z-rotation symmetry
+        const Z = -0.35;
+        const rXY = 0.65;
+        for (let k = 0; k < 16; k++) {
+          const th = (k / 16) * Math.PI * 2;
+          const col = hslColorForAngle(k / 16);
+          const silent = (k % 4 !== 0);
+          addMarble(rXY * Math.cos(th), rXY * Math.sin(th), Z, col, `Ring #${k + 1} (Z=${Z.toFixed(2)})`, "halo", silent);
+        }
+        state.heroIndex = 0;
+      }
+
+      // Never label a clipped starting position as the requested ring.
+      function customStart(s, a) {
+        const p = s*s, Z = 2*p - 1, rXY = 2*a*s;
+        const fullRank = s > 0 && a >= 0 && p + a*a < 1 - 16*Number.EPSILON;
+        const allowed = fullRank && Z >= -1 + 2e-7 &&
+          Z*Z + rXY*rXY <= MAX_BLOCH_R*MAX_BLOCH_R - 16*Number.EPSILON;
+        return {s, a, Z, rXY, fullRank, allowed};
+      }
+      function syncCustomStart() {
+        const s = Number(sliderS.value), a = Number(sliderA.value);
+        const chosen = customStart(s,a);
+        valS.textContent = s.toFixed(2);
+        valA.textContent = a.toFixed(2);
+        const button = document.getElementById("btn-custom-ring");
+        const note = document.getElementById("ring-note");
+        button.disabled = !chosen.allowed;
+        button.textContent = a === 0 ? "Add one axial marble" : "Add ring · 12 marbles";
+        note.classList.toggle("warn", !chosen.allowed);
+        if (chosen.allowed) {
+          note.textContent = a === 0 ? "Zero tilt gives one point on the axis." :
+            "Launch at s = " + s.toFixed(2) + " and a = " + a.toFixed(2) + " without clipping.";
+        } else {
+          let step = 95;
+          while (step > 0 && !customStart(s,step/100).allowed) step--;
+          note.textContent = (chosen.fullRank ? "This start exceeds the radius guard. " :
+            "Full rank requires s² + a² < 1. ") + "Lower a to " + (step/100).toFixed(2) + " or less.";
+        }
+        return chosen;
+      }
+      function launchCustomRing() {
+        const {s,a,Z,rXY,allowed} = syncCustomStart();
+        if (!allowed) return;
+
+        let lastIdx = state.heroIndex;
+        if (a < 0.005) {
+          lastIdx = addMarble(0, 0, Z, "#dceeff", `Axis start (s=${s.toFixed(2)})`, "pathA");
+        } else {
+          for (let k = 0; k < 12; k++) {
+            const th = (k / 12) * Math.PI * 2;
+            const col = hslColorForAngle(k / 12);
+            const idx = addMarble(rXY * Math.cos(th), rXY * Math.sin(th), Z, col, `Ring start (s=${s.toFixed(2)}, a=${a.toFixed(2)})`, "halo", k % 3 !== 0);
+            if (k === 0) lastIdx = idx;
+          }
+        }
+        state.heroIndex = lastIdx;
+        updateTelemetry();
+        document.getElementById("ring-note").textContent =
+          (a === 0 ? "Added one axial marble" : "Added 12 marbles") +
+          " at s = " + s.toFixed(2) + ", a = " + a.toFixed(2) + ".";
+      }
+
+      /* =======================================================================
+         4. 3D PROJECTION & CAMERA HELPERS
+         ======================================================================= */
+      const canvas = document.getElementById("bloch-canvas");
+      const ctx = canvas.getContext("2d");
+
+      let viewW = window.innerWidth;
+      let viewH = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(viewW * dpr);
+        canvas.height = Math.round(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function getStageCenterAndRadius() {
+        const panelOpen = !document.getElementById("control-panel").classList.contains("collapsed");
+        const compact = viewW <= 1060 || viewH <= 565;
+        const sheet = viewW <= 700 && viewH >= viewW;   // phone held upright: Controls are a bottom sheet
+        const left = compact ? 0 : 362;
+        let right = !compact && panelOpen ? 334 : 0;
+        let bottom = 36;
+        if (compact && panelOpen) {   // keep the ball clear of the open controls
+          if (sheet) bottom = Math.round(viewH * 0.42) + 22;
+          else right = Math.min(312, viewW * 0.48) + 22;
+        }
+        const top = compact && viewH > 565 ? 134 : 0;
+        const cx = (viewW + left - right) / 2;
+        const cy = (viewH + top - bottom) / 2;
+        let fit = Math.min((viewW-left-right)*0.435, (viewH-top-bottom)*0.382);
+        let zoom = state.zoom;
+        if (compact && panelOpen) {
+          // While small-screen Controls are open, zooming in cannot push the ball or its
+          // pole labels under them; the chosen zoom returns when Controls close.
+          zoom = Math.min(zoom, 1);
+          if (sheet) {
+            const avail = viewH - top - bottom;
+            fit = Math.min(fit, avail / 2 - 25, (avail / 2 - 7) / 1.05);
+          }
+        }
+        const baseR = fit * zoom;
+        return { cx, cy, R: baseR };
+      }
+
+      /**
+       * Rotate world (X, Y, Z) [Z is UP] into camera space:
+       * camX right, camY up, camZ toward viewer.
+       */
+      function worldToCam(X, Y, Z) {
+        const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+        const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+
+        // Rotate around Z by yaw
+        const x1 = X * cy - Y * sy;
+        const y1 = X * sy + Y * cy;
+        const z1 = Z;
+
+        // Tilt by pitch (bring Z up, y1 toward viewer)
+        const camX = x1;
+        const camY = z1 * cp - y1 * sp;
+        const camZ = y1 * cp + z1 * sp;
+        return { x: camX, y: camY, z: camZ };
+      }
+
+      function camToWorld(camX, camY, camZ) {
+        const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+        const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+
+        const x1 = camX;
+        const z1 = camY * cp + camZ * sp;
+        const y1 = -camY * sp + camZ * cp;
+
+        const X = x1 * cy + y1 * sy;
+        const Y = -x1 * sy + y1 * cy;
+        const Z = z1;
+        return { X, Y, Z };
+      }
+
+      function project3D(X, Y, Z, cx, cy, R) {
+        const c = worldToCam(X, Y, Z);
+        const persp = 3.6 / (3.6 - c.z);
+        return {
+          sx: cx + c.x * R * persp,
+          sy: cy - c.y * R * persp,
+          depth: c.z,
+          scale: persp
+        };
+      }
+
+      /* =======================================================================
+         5. RENDERING: 3D BLOCH BALL
+         ======================================================================= */
+      function draw3DScene() {
+        const { cx, cy, R } = getStageCenterAndRadius();
+
+        // 1. Subtle ambient sphere aura
+        const aura = ctx.createRadialGradient(cx, cy, R * 0.15, cx, cy, R * 1.42);
+        aura.addColorStop(0, "rgba(42, 74, 155, 0.16)");
+        aura.addColorStop(0.65, "rgba(20, 34, 82, 0.08)");
+        aura.addColorStop(1, "rgba(5, 7, 17, 0)");
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.42, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Back hemisphere wireframe ribs (depth < 0)
+        drawSphereWireframe(cx, cy, R, false);
+
+        // 3. Central vertical spine (South Pole to North Pole)
+        const pSouth = project3D(0, 0, -1, cx, cy, R);
+        const pNorth = project3D(0, 0, 1, cx, cy, R);
+        const spineGrad = ctx.createLinearGradient(pSouth.sx, pSouth.sy, pNorth.sx, pNorth.sy);
+        spineGrad.addColorStop(0, "rgba(255, 191, 71, 0.65)");
+        spineGrad.addColorStop(0.5, "rgba(180, 215, 255, 0.28)");
+        spineGrad.addColorStop(1, "rgba(56, 232, 255, 0.65)");
+        ctx.save();
+        ctx.strokeStyle = spineGrad;
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pSouth.sx, pSouth.sy);
+        ctx.lineTo(pNorth.sx, pNorth.sy);
+        ctx.stroke();
+        ctx.restore();
+
+        // 4. Entropic Cushion Equilibrium Ring (when g > 0)
+        if (state.eq && !estimateOutsideGuard(state.eq)) {
+          drawEntropicCushion3D(cx, cy, R, state.eq.zEq);
+        }
+
+        // 5. South Pole Velocity Pinwheel
+        if (state.showPinwheel) {
+          drawPinwheel3D(cx, cy, R);
+        }
+
+        // 6. Marble Trails (additive glow)
+        drawMarbleTrails3D(cx, cy, R);
+
+        // 7. Depth-sorted Marbles
+        const sortedMarbles = state.marbles.map((m, idx) => ({
+          m,
+          idx,
+          proj: project3D(m.X, m.Y, m.Z, cx, cy, R)
+        })).sort((a, b) => a.proj.depth - b.proj.depth);
+
+        for (const item of sortedMarbles) {
+          drawMarbleOrb(item.proj.sx, item.proj.sy, 6.2 * item.proj.scale, item.m.color, item.idx === state.heroIndex);
+        }
+
+        // 8. Front hemisphere wireframe ribs (depth >= 0)
+        drawSphereWireframe(cx, cy, R, true);
+
+        // 9. Crystal glass rim Fresnel & specular highlight
+        drawGlassShell(cx, cy, R);
+
+        // 10. Pole markers & labels
+        drawPoleMarker(pSouth.sx, pSouth.sy, "#ffbf47", "South pole · p = 0", 31);
+        drawPoleMarker(pNorth.sx, pNorth.sy, "#38e8ff", "North pole · p = 1", -16);
+      }
+
+      function drawSphereWireframe(cx, cy, R, frontOnly) {
+        ctx.save();
+        // Latitude rings
+        const lats = [-0.75, -0.4, 0, 0.4, 0.75];
+        for (const z of lats) {
+          const rLat = Math.sqrt(Math.max(0, 1 - z * z));
+          const isEq = (z === 0);
+          ctx.lineWidth = isEq ? (frontOnly ? 1.4 : 0.9) : (frontOnly ? 0.9 : 0.6);
+          ctx.strokeStyle = isEq
+            ? (frontOnly ? "rgba(130, 185, 255, 0.34)" : "rgba(110, 150, 230, 0.14)")
+            : (frontOnly ? "rgba(120, 165, 255, 0.16)" : "rgba(100, 135, 210, 0.08)");
+
+          const segs = 72;
+          let drawing = false;
+          ctx.beginPath();
+          for (let i = 0; i <= segs; i++) {
+            const th = (i / segs) * Math.PI * 2;
+            const pr = project3D(rLat * Math.cos(th), rLat * Math.sin(th), z, cx, cy, R);
+            const ok = frontOnly ? (pr.depth >= 0) : (pr.depth < 0);
+            if (ok) {
+              if (!drawing) { ctx.moveTo(pr.sx, pr.sy); drawing = true; }
+              else ctx.lineTo(pr.sx, pr.sy);
+            } else {
+              drawing = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Longitude ribs
+        const longs = 6;
+        ctx.lineWidth = frontOnly ? 0.85 : 0.55;
+        ctx.strokeStyle = frontOnly ? "rgba(120, 165, 255, 0.15)" : "rgba(100, 135, 210, 0.07)";
+        for (let m = 0; m < longs; m++) {
+          const phi = (m / longs) * Math.PI;
+          const cPhi = Math.cos(phi), sPhi = Math.sin(phi);
+          const segs = 64;
+          let drawing = false;
+          ctx.beginPath();
+          for (let i = 0; i <= segs; i++) {
+            const th = (i / segs) * Math.PI * 2;
+            const x = Math.sin(th) * cPhi;
+            const y = Math.sin(th) * sPhi;
+            const z = Math.cos(th);
+            const pr = project3D(x, y, z, cx, cy, R);
+            const ok = frontOnly ? (pr.depth >= 0) : (pr.depth < 0);
+            if (ok) {
+              if (!drawing) { ctx.moveTo(pr.sx, pr.sy); drawing = true; }
+              else ctx.lineTo(pr.sx, pr.sy);
+            } else {
+              drawing = false;
+            }
+          }
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawGlassShell(cx, cy, R) {
+        ctx.save();
+        // Fresnel rim glow
+        const rim = ctx.createRadialGradient(cx, cy, R * 0.78, cx, cy, R * 1.03);
+        rim.addColorStop(0, "rgba(120, 180, 255, 0)");
+        rim.addColorStop(0.75, "rgba(110, 175, 255, 0.06)");
+        rim.addColorStop(0.95, "rgba(145, 215, 255, 0.26)");
+        rim.addColorStop(1, "rgba(145, 215, 255, 0)");
+        ctx.fillStyle = rim;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.03, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp outer glass edge
+        ctx.strokeStyle = "rgba(165, 215, 255, 0.38)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Subtle studio specular highlight (top-left)
+        const spec = ctx.createRadialGradient(
+          cx - R * 0.36, cy - R * 0.36, R * 0.02,
+          cx - R * 0.32, cy - R * 0.32, R * 0.42
+        );
+        spec.addColorStop(0, "rgba(255, 255, 255, 0.16)");
+        spec.addColorStop(0.45, "rgba(190, 225, 255, 0.05)");
+        spec.addColorStop(1, "rgba(255, 255, 255, 0)");
+        ctx.fillStyle = spec;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function estimateOutsideGuard(eq) {
+        return eq !== null && Math.abs(eq.zEq) > MAX_BLOCH_R;
+      }
+
+      // Retain the usual precision except when rounding would show a false endpoint.
+      function formatUnit(value, digits) {
+        const text = value.toFixed(digits);
+        if (value > 0 && value < 1 && (Number(text) === 0 || Number(text) === 1)) {
+          return value < 0.00001 ? value.toExponential(2) : value.toFixed(6);
+        }
+        return text;
+      }
+
+      function drawEntropicCushion3D(cx, cy, R, zEq) {
+        const rEq = Math.sqrt(Math.max(0, 1 - zEq * zEq));
+        const segs = 72;
+        ctx.save();
+        ctx.strokeStyle = "rgba(56, 232, 255, 0.72)";
+        ctx.lineWidth = 2.0;
+        ctx.shadowColor = "#38e8ff";
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        for (let i = 0; i <= segs; i++) {
+          const th = (i / segs) * Math.PI * 2;
+          const pr = project3D(rEq * Math.cos(th), rEq * Math.sin(th), zEq, cx, cy, R);
+          if (i === 0) ctx.moveTo(pr.sx, pr.sy);
+          else ctx.lineTo(pr.sx, pr.sy);
+        }
+        ctx.stroke();
+
+        // Shimmering beacon on spine
+        const pEq = project3D(0, 0, zEq, cx, cy, R);
+        const g = ctx.createRadialGradient(pEq.sx, pEq.sy, 1, pEq.sx, pEq.sy, 14);
+        g.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+        g.addColorStop(0.4, "rgba(56, 232, 255, 0.65)");
+        g.addColorStop(1, "rgba(56, 232, 255, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(pEq.sx, pEq.sy, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.font = "600 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = "#8ef4ff";
+        ctx.textAlign = "left";
+        ctx.fillText(`Est. Z* ≈ ${zEq.toFixed(8)}`, pEq.sx + 12, pEq.sy + 3);
+        ctx.restore();
+      }
+
+      function drawPinwheel3D(cx, cy, R) {
+        ctx.save();
+        ctx.lineWidth = 1.25;
+        for (const arr of state.pinwheelArrows) {
+          const p0 = project3D(arr.x0, arr.y0, arr.z0, cx, cy, R);
+          const p1 = project3D(arr.x1, arr.y1, arr.z1, cx, cy, R);
+          const alpha = 0.25 + arr.a * 0.55;
+          ctx.strokeStyle = `rgba(255, 196, 86, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.moveTo(p0.sx, p0.sy);
+          ctx.lineTo(p1.sx, p1.sy);
+          ctx.stroke();
+
+          // Tiny arrowhead dot
+          ctx.fillStyle = `rgba(255, 220, 130, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(p1.sx, p1.sy, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawMarbleTrails3D(cx, cy, R) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const m of state.marbles) {
+          const pts = m.trail;
+          if (pts.length < 2) continue;
+          const maxVisible = state.longTrails ? pts.length : Math.min(pts.length, 46);
+          const startIdx = pts.length - maxVisible;
+
+          for (let i = startIdx + 1; i < pts.length; i++) {
+            const frac = (i - startIdx) / maxVisible;
+            const p0 = project3D(pts[i - 1].X, pts[i - 1].Y, pts[i - 1].Z, cx, cy, R);
+            const p1 = project3D(pts[i].X, pts[i].Y, pts[i].Z, cx, cy, R);
+
+            ctx.strokeStyle = m.color;
+            ctx.globalAlpha = frac * frac * (state.longTrails ? 0.65 : 0.85);
+            ctx.lineWidth = 1.1 + frac * 2.1;
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(p1.sx, p1.sy);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawMarbleOrb(sx, sy, rad, color, isHero) {
+        ctx.save();
+        // Outer glow
+        const glowR = isHero ? rad * 3.2 : rad * 2.3;
+        const glow = ctx.createRadialGradient(sx, sy, rad * 0.2, sx, sy, glowR);
+        glow.addColorStop(0, color);
+        glow.addColorStop(0.45, color.replace("rgb(", "rgba(").replace(")", ", 0.35)") || "rgba(255,255,255,0.25)");
+        glow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.globalAlpha = isHero ? 0.9 : 0.65;
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Luminous glass core
+        ctx.globalAlpha = 1;
+        const core = ctx.createRadialGradient(sx - rad * 0.3, sy - rad * 0.3, rad * 0.1, sx, sy, rad);
+        core.addColorStop(0, "#ffffff");
+        core.addColorStop(0.55, color);
+        core.addColorStop(1, "rgba(10, 15, 35, 0.9)");
+        ctx.fillStyle = core;
+        ctx.beginPath();
+        ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Selection ring for tracked marble
+        if (isHero) {
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(sx, sy, rad + 4.5, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPoleMarker(sx, sy, color, label, offsetY) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+        ctx.font = "600 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = "rgba(232, 238, 252, 0.9)";
+        ctx.textAlign = "center";
+        ctx.fillText(label, sx, sy + offsetY);
+        ctx.restore();
+      }
+
+      /* =======================================================================
+         6. RENDERING: 2D (X, Z) MERIDIAN SLICE
+         ======================================================================= */
+      function draw2DScene() {
+        const { cx, cy, R } = getStageCenterAndRadius();
+
+        // Disk background
+        const bg = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
+        bg.addColorStop(0, "rgba(22, 34, 72, 0.55)");
+        bg.addColorStop(1, "rgba(8, 12, 28, 0.85)");
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Axes
+        ctx.save();
+        ctx.strokeStyle = "rgba(140, 180, 255, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy);
+        ctx.moveTo(cx, cy - R); ctx.lineTo(cx, cy + R);
+        ctx.stroke();
+
+        // Vector field grid on (X, Z)
+        const gridN = 19;
+        for (let ix = -gridN; ix <= gridN; ix++) {
+          for (let iz = -gridN; iz <= gridN; iz++) {
+            const X = ix / (gridN + 0.5);
+            const Z = iz / (gridN + 0.5);
+            if (X * X + Z * Z >= 0.94) continue;
+            const f = computeField(X, 0, Z, state.g);
+            const mag = Math.hypot(f.dX, f.dZ);
+            if (mag < 1e-5) continue;
+            const len = Math.min(14, 4 + Math.log1p(mag) * 4.5);
+            const ux = f.dX / mag;
+            const uz = f.dZ / mag;
+            const sx = cx + X * R;
+            const sy = cy - Z * R;
+
+            const heat = Math.min(1, mag / 4.5);
+            ctx.strokeStyle = `rgba(${Math.round(80 + 175 * heat)}, ${Math.round(220 - 40 * heat)}, ${Math.round(255 - 160 * heat)}, 0.42)`;
+            ctx.lineWidth = 1.1;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + ux * len, sy - uz * len);
+            ctx.stroke();
+          }
+        }
+
+        // Entropic Cushion horizontal line
+        if (state.eq && !estimateOutsideGuard(state.eq)) {
+          const zEq = state.eq.zEq;
+          const xSpan = Math.sqrt(Math.max(0, 1 - zEq * zEq)) * R;
+          const syEq = cy - zEq * R;
+          ctx.strokeStyle = "rgba(56, 232, 255, 0.8)";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(cx - xSpan, syEq);
+          ctx.lineTo(cx + xSpan, syEq);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        ctx.restore();
+
+        // Trails projected to (X, Z)
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const m of state.marbles) {
+          const pts = m.trail;
+          if (pts.length < 2) continue;
+          const maxVisible = state.longTrails ? pts.length : Math.min(pts.length, 46);
+          const startIdx = pts.length - maxVisible;
+          for (let i = startIdx + 1; i < pts.length; i++) {
+            const frac = (i - startIdx) / maxVisible;
+            ctx.strokeStyle = m.color;
+            ctx.globalAlpha = frac * frac * 0.78;
+            ctx.lineWidth = 1.2 + frac * 2.0;
+            ctx.beginPath();
+            ctx.moveTo(cx + pts[i - 1].X * R, cy - pts[i - 1].Z * R);
+            ctx.lineTo(cx + pts[i].X * R, cy - pts[i].Z * R);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+
+        // Marbles
+        state.marbles.forEach((m, idx) => {
+          drawMarbleOrb(cx + m.X * R, cy - m.Z * R, 6.2, m.color, idx === state.heroIndex);
+        });
+
+        // Outer ring
+        ctx.strokeStyle = "rgba(165, 215, 255, 0.45)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Pole labels
+        drawPoleMarker(cx, cy + R, "#ffbf47", "South pole · p = 0", 31);
+        drawPoleMarker(cx, cy - R, "#38e8ff", "North pole · p = 1", -16);
+      }
+
+      /* =======================================================================
+         7. TELEMETRY HUD UPDATE
+         ======================================================================= */
+      function updateTelemetry() {
+        if (state.marbles.length === 0) return;
+        if (state.heroIndex >= state.marbles.length) state.heroIndex = 0;
+
+        const m = state.marbles[state.heroIndex];
+        const f = computeField(m.X, m.Y, m.Z, state.g);
+        document.getElementById("guard-note").textContent = m.guarded
+          ? "Radius guard reached. This numerical path has been clipped." : "";
+        const reZ = m.X * 0.5;
+        const imZ = -m.Y * 0.5;
+        const absZ = Math.hypot(reZ, imZ);
+        const sqP = Math.sqrt(Math.max(f.p, 1e-12));
+        const slopeA = absZ / sqP;
+        const lawVal = (20 / 9) * slopeA;
+        const lawRe = (20 / 9) * (reZ / sqP);
+        const lawIm = (20 / 9) * (imZ / sqP);
+        const residual = Math.hypot(f.ReF01 - lawRe, f.ImF01 - lawIm);
+
+        document.getElementById("tel-name").textContent = m.label;
+        const dot = document.getElementById("tel-dot");
+        dot.style.background = m.color;
+        dot.style.color = m.color;
+        document.getElementById("tel-cycle").textContent = `${state.heroIndex + 1}/${state.marbles.length} · next`;
+
+        document.getElementById("t-p").textContent = formatUnit(f.p, 4);
+        document.getElementById("t-R").textContent = formatUnit(f.R, 4);
+        document.getElementById("t-z").textContent = `${reZ >= 0 ? "+" : ""}${reZ.toFixed(3)}, ${imZ >= 0 ? "+" : ""}${imZ.toFixed(3)}`;
+        document.getElementById("t-v").textContent = f.speed.toFixed(4);
+        document.getElementById("t-f00").textContent = (f.F00 >= 0 ? "+" : "") + f.F00.toFixed(4);
+        document.getElementById("t-f01-ri").textContent = `${f.ReF01 >= 0 ? "+" : ""}${f.ReF01.toFixed(3)}, ${f.ImF01 >= 0 ? "+" : ""}${f.ImF01.toFixed(3)}`;
+        document.getElementById("t-a").textContent = slopeA.toFixed(4);
+        document.getElementById("t-f01").textContent = f.absF01.toFixed(4);
+        document.getElementById("t-law").textContent = lawVal.toFixed(4);
+        document.getElementById("t-res").textContent = residual.toFixed(4);
+
+        // Update Live Sound-Mapping Meters
+        const freq = 165 + 355 * Math.max(0, Math.min(1, f.p));
+        document.getElementById("m-v-val").textContent = f.speed.toFixed(2);
+        document.getElementById("m-v-bar").style.width = `${Math.min(100, (f.speed / 4.2) * 100).toFixed(1)}%`;
+        document.getElementById("m-p-val").textContent = `${Math.round(freq)} Hz`;
+        document.getElementById("m-p-bar").style.width = `${Math.min(100, f.p * 100).toFixed(1)}%`;
+        document.getElementById("m-r-val").textContent = formatUnit(f.R, 2);
+        document.getElementById("m-r-bar").style.width = `${Math.min(100, f.R * 100).toFixed(1)}%`;
+        document.getElementById("m-f-val").textContent = f.absF01.toFixed(2);
+        document.getElementById("m-f-bar").style.width = `${Math.min(100, (f.absF01 / (20 / 9)) * 100).toFixed(1)}%`;
+
+        const eqDiv = document.getElementById("t-eq-div");
+        const eqRow = document.getElementById("t-eq-row");
+        const eigRow = document.getElementById("t-eig-row");
+        if (state.eq) {
+          eqDiv.style.display = "block";
+          eqRow.style.display = "flex";
+          eigRow.style.display = "flex";
+          document.getElementById("t-eq").textContent = `${state.eq.zEq.toFixed(8)} / ${state.eq.pEq.toFixed(8)}`;
+          document.getElementById("t-eig").textContent = `${state.eq.lamPerp.toFixed(2)}, ${state.eq.lamZ.toFixed(2)}`;
+        } else {
+          document.getElementById("t-eq").textContent = "—";
+          document.getElementById("t-eig").textContent = "—";
+          eqDiv.style.display = "none";
+          eqRow.style.display = "none";
+          eigRow.style.display = "none";
+        }
+
+        // Update Duel card if active
+        if (state.duelMode && state.marbles.length >= 2) {
+          const fA = computeField(state.marbles[0].X, state.marbles[0].Y, state.marbles[0].Z, state.g);
+          const fB = computeField(state.marbles[1].X, state.marbles[1].Y, state.marbles[1].Z, state.g);
+          document.getElementById("duel-a").textContent = fA.ReF01.toFixed(6);
+          document.getElementById("duel-b").textContent = fB.ReF01.toFixed(6);
+        }
+      }
+
+      /* =======================================================================
+         7B. LIVE AUDIO WAVEFORM SCOPE
+         ======================================================================= */
+      const scopeCanvas = document.getElementById("audio-scope");
+      const scopeCtx = scopeCanvas.getContext("2d");
+
+      function drawAudioScope() {
+        const w = scopeCanvas.width;
+        const h = scopeCanvas.height;
+        scopeCtx.clearRect(0, 0, w, h);
+
+        // Center baseline
+        scopeCtx.strokeStyle = "rgba(120, 160, 255, 0.16)";
+        scopeCtx.lineWidth = 1;
+        scopeCtx.beginPath();
+        scopeCtx.moveTo(0, h * 0.5);
+        scopeCtx.lineTo(w, h * 0.5);
+        scopeCtx.stroke();
+
+        if (!audioEngine.enabled || !audioEngine.analyser) {
+          scopeCtx.font = "600 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+          scopeCtx.fillStyle = "rgba(147, 164, 200, 0.55)";
+          scopeCtx.textAlign = "center";
+          scopeCtx.fillText("AUDIO IDLE — CLICK SOUND ON TO LISTEN", w * 0.5, h * 0.5 + 3);
+          return;
+        }
+
+        audioEngine.analyser.getByteTimeDomainData(audioEngine.scopeData);
+        scopeCtx.strokeStyle = "#34f5a8";
+        scopeCtx.lineWidth = 1.6;
+        scopeCtx.shadowColor = "#34f5a8";
+        scopeCtx.shadowBlur = 6;
+        scopeCtx.beginPath();
+
+        const len = audioEngine.scopeData.length;
+        for (let i = 0; i < len; i++) {
+          const x = (i / (len - 1)) * w;
+          const v = (audioEngine.scopeData[i] - 128) / 128;
+          const y = h * 0.5 + v * (h * 0.44);
+          if (i === 0) scopeCtx.moveTo(x, y);
+          else scopeCtx.lineTo(x, y);
+        }
+        scopeCtx.stroke();
+        scopeCtx.shadowBlur = 0;
+      }
+
+      /* =======================================================================
+         8. MAIN ANIMATION LOOP
+         ======================================================================= */
+      let lastTime = performance.now();
+      let frameCount = 0;
+
+      function renderCurrentScene() {
+        ctx.clearRect(0, 0, viewW, viewH);
+        if (state.mode === "3d") draw3DScene();
+        else draw2DScene();
+      }
+
+      function animate(now) {
+        const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!state.paused) {
+          const simDt = rawDt * 0.24 * state.speed;
+          for (const m of state.marbles) {
+            const before = guardEvents;
+            rk4Step(m, simDt, state.g);
+            if (guardEvents !== before) m.guarded = true;
+            const last = m.trail[m.trail.length - 1];
+            const dist = Math.hypot(m.X - last.X, m.Y - last.Y, m.Z - last.Z);
+            if (dist > 0.008) {
+              m.trail.push({ X: m.X, Y: m.Y, Z: m.Z });
+              if (m.trail.length > 220) m.trail.shift();
+            }
+          }
+        }
+
+        audioEngine.update(state.marbles, state.heroIndex, state.g, state.paused);
+        drawAudioScope();
+
+        if (!state.paused && state.mode === "3d" && state.autoOrbit && !state.isDragging) {
+          state.yaw += rawDt * 0.18;
+        }
+
+        renderCurrentScene();
+
+        if (frameCount++ % 3 === 0) updateTelemetry();
+        requestAnimationFrame(animate);
+      }
+
+      /* =======================================================================
+         9. POINTER & UI INTERACTIONS
+         ======================================================================= */
+      canvas.addEventListener("pointerdown", (e) => {
+        state.isDragging = true;
+        state.dragMoved = false;
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!state.isDragging) return;
+        const dx = e.clientX - state.lastPointerX;
+        const dy = e.clientY - state.lastPointerY;
+        if (Math.hypot(dx, dy) > 3) state.dragMoved = true;
+
+        if (state.mode === "3d") {
+          state.yaw += dx * 0.0075;
+          state.pitch = Math.max(-1.45, Math.min(1.45, state.pitch + dy * 0.0075));
+        }
+        state.lastPointerX = e.clientX;
+        state.lastPointerY = e.clientY;
+      });
+
+      canvas.addEventListener("pointerup", (e) => {
+        if (!state.isDragging) return;
+        state.isDragging = false;
+        if (!state.dragMoved) {
+          handleCanvasClick(e.clientX, e.clientY);
+        }
+      });
+
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 0.92 : 1.08;
+        state.zoom = Math.max(0.55, Math.min(2.2, state.zoom * factor));
+      }, { passive: false });
+
+      function handleCanvasClick(clientX, clientY) {
+        const { cx, cy, R } = getStageCenterAndRadius();
+        const nx = (clientX - cx) / R;
+        const ny = (cy - clientY) / R;
+        const r2 = nx * nx + ny * ny;
+        if (r2 > 0.96 * 0.96) return;
+
+        let X, Y, Z;
+        if (state.mode === "2d") {
+          X = nx; Y = 0; Z = ny;
+        } else {
+          // Drop in view-facing plane through origin (camZ = 0)
+          const w = camToWorld(nx, ny, 0);
+          X = w.X; Y = w.Y; Z = w.Z;
+        }
+        const idx = addMarble(X, Y, Z, "#34f5a8", `Added marble #${state.nextId}`, "user");
+        state.heroIndex = idx;
+        updateTelemetry();
+      }
+
+      // Cycle tracked marble on telemetry card click
+      document.getElementById("telemetry-card").addEventListener("click", () => {
+        if (state.marbles.length === 0) return;
+        state.heroIndex = (state.heroIndex + 1) % state.marbles.length;
+        updateTelemetry();
+      });
+
+      // Panel toggle
+      const panelEl = document.getElementById("control-panel");
+      const hud = document.getElementById("hud-left");
+      const readings = document.getElementById("btn-readings");
+      const panelButton = document.getElementById("panel-toggle");
+      const compactLayout = () => window.innerWidth <= 1060 || window.innerHeight <= 565;
+      function showReadings(on) {
+        hud.classList.toggle("folded", !on);
+        readings.textContent = on ? "Hide" : "Readings";
+        readings.setAttribute("aria-expanded", String(on));
+      }
+      function showPanel(on) {
+        panelEl.classList.toggle("collapsed", !on);
+        panelButton.setAttribute("aria-expanded", String(on));
+        if (on && compactLayout()) showReadings(false);
+      }
+      let wasCompact = compactLayout();
+      showReadings(!wasCompact);
+      showPanel(!wasCompact);
+      window.addEventListener("resize", () => {
+        const compact = compactLayout();
+        if (wasCompact !== compact) {
+          wasCompact = compact;
+          showReadings(!compact);
+          showPanel(!compact);
+        }
+      });
+      readings.addEventListener("click", () => {
+        showPanel(false);
+        showReadings(hud.classList.contains("folded"));
+      });
+      document.getElementById("telemetry-card").addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.currentTarget.click(); }
+      });
+      document.getElementById("panel-toggle").addEventListener("click", () => {
+        showPanel(panelEl.classList.contains("collapsed"));
+      });
+
+      // Mode switch
+      const btn3d = document.getElementById("btn-mode-3d");
+      const btn2d = document.getElementById("btn-mode-2d");
+      btn3d.addEventListener("click", () => {
+        state.mode = "3d";
+        btn3d.classList.add("active");
+        btn2d.classList.remove("active");
+      });
+      btn2d.addEventListener("click", () => {
+        state.mode = "2d";
+        btn2d.classList.add("active");
+        btn3d.classList.remove("active");
+      });
+
+      // Live Web Audio controls
+      const btnSound = document.getElementById("btn-sound");
+      const soundBtnLabel = document.getElementById("sound-btn-label");
+      const soundStatus = document.getElementById("sound-status");
+      const sliderVol = document.getElementById("slider-vol");
+      const valVol = document.getElementById("val-vol");
+      const btnChorus = document.getElementById("btn-audio-chorus");
+      const btnSolo = document.getElementById("btn-audio-solo");
+
+      btnSound.addEventListener("click", () => {
+        const isOn = audioEngine.toggle();
+        btnSound.classList.toggle("on", isOn);
+        soundBtnLabel.innerHTML = isOn ? "&#128266; Sound ON" : "&#128263; Sound OFF";
+        soundStatus.textContent = isOn ? "LIVE SYNTH" : "MUTED";
+      });
+
+      sliderVol.addEventListener("input", () => {
+        const v = parseFloat(sliderVol.value);
+        audioEngine.setVolume(v);
+        valVol.textContent = `${Math.round(v * 100)}%`;
+      });
+
+      btnChorus.addEventListener("click", () => {
+        audioEngine.mode = "chorus";
+        btnChorus.classList.add("active");
+        btnSolo.classList.remove("active");
+      });
+
+      btnSolo.addEventListener("click", () => {
+        audioEngine.mode = "solo";
+        btnSolo.classList.add("active");
+        btnChorus.classList.remove("active");
+      });
+
+      // Coupling g slider & presets
+      const sliderG = document.getElementById("slider-g");
+      const valG = document.getElementById("val-g");
+      const gPresetBtns = document.querySelectorAll(".g-preset");
+
+      function restartTrails() {
+        for (const m of state.marbles) {
+          m.trail = [{ X: m.X, Y: m.Y, Z: m.Z }];
+        }
+      }
+
+      function setCouplingG(newG) {
+        if (state.g !== newG) restartTrails();
+        state.g = newG;
+        sliderG.value = newG.toFixed(2);
+        valG.textContent = newG.toFixed(2);
+        state.eq = findEquilibrium(newG);
+        const warning = estimateOutsideGuard(state.eq)
+          ? "Axial estimate outside the radius guard (R ≤ 0.99995). The simulation cannot reach it. Guide hidden."
+          : "";
+        document.getElementById("eq-note").textContent = warning;
+        document.getElementById("coupling-warning").textContent = warning;
+        buildPinwheelArrows();
+        gPresetBtns.forEach((b) => {
+          b.classList.toggle("active", Math.abs(parseFloat(b.dataset.g) - newG) < 0.005);
+        });
+        updateTelemetry();
+      }
+
+      sliderG.addEventListener("input", () => setCouplingG(parseFloat(sliderG.value)));
+      gPresetBtns.forEach((b) => {
+        b.addEventListener("click", () => setCouplingG(parseFloat(b.dataset.g)));
+      });
+
+      // Launch preset buttons
+      document.getElementById("btn-fountain").addEventListener("click", launchFountainBurst);
+      document.getElementById("btn-duel").addEventListener("click", launchDuel);
+      document.getElementById("btn-fan").addEventListener("click", launchSlopeFan);
+      document.getElementById("btn-ring-sym").addEventListener("click", launchAzimuthalRing);
+      document.getElementById("btn-custom-ring").addEventListener("click", launchCustomRing);
+
+      // Scope & Conventions Modal
+      const scopeModal = document.getElementById("scope-modal");
+      document.getElementById("btn-scope").addEventListener("click", () => {
+        scopeModal.classList.add("open");
+        document.getElementById("btn-scope-close").focus();
+      });
+      document.addEventListener("keydown", e => {
+        if (scopeModal.classList.contains("open")) {
+          if (e.key === "Escape") document.getElementById("btn-scope-close").click();
+          if (e.key === "Tab") { e.preventDefault(); document.getElementById("btn-scope-close").focus(); }
+        } else if (e.key === "Escape") {
+          showPanel(false);
+          if (compactLayout()) showReadings(false);
+        }
+      });
+      document.getElementById("btn-scope-close").addEventListener("click", () => { scopeModal.classList.remove("open"); document.getElementById("btn-scope").focus(); });
+      scopeModal.addEventListener("click", (e) => {
+        if (e.target === scopeModal) scopeModal.classList.remove("open");
+      });
+
+      // Share-Ready PNG Snapshot Export with Publication Footer
+      function saveSnapshotPNG() {
+        // A setting can change between animation frames. Draw the matching state first.
+        renderCurrentScene();
+        const mobile = viewW < 850;
+        const lines = mobile ? [
+          "Bloch Ball Flow Explorer",
+          "d = 2    Current g = " + state.g.toFixed(2) + "    RK4",
+          "z = rho_01 = (X - iY)/2",
+          "Im F_01 = -(dY/dt)/2",
+          "Illustration only. Not a proof."
+        ] : [
+          "Bloch Ball Flow Explorer    ·    d = 2    ·    Current g = " + state.g.toFixed(2) + "    ·    RK4",
+          "z = rho_01 = (X - iY)/2    ·    Im F_01 = -(dY/dt)/2",
+          "Illustration only. Not a proof."
+        ];
+        lines.push("Trails restart when g changes.");
+        if (estimateOutsideGuard(state.eq)) lines.push("Axial estimate outside radius guard.");
+        if (state.marbles.some(m => m.guarded)) lines.push("Radius guard reached on a path");
+        const footerH = 24 + 20*lines.length;
+        const out = document.createElement("canvas");
+        out.width = canvas.width;
+        out.height = canvas.height + Math.round(footerH * dpr);
+        const octx = out.getContext("2d");
+
+        // Deep background matching page gradient
+        const bg = octx.createRadialGradient(
+          out.width * 0.42, canvas.height * 0.48, 0,
+          out.width * 0.42, canvas.height * 0.48, Math.max(out.width, canvas.height) * 0.75
+        );
+        bg.addColorStop(0, "#10193a");
+        bg.addColorStop(0.45, "#0b1024");
+        bg.addColorStop(1, "#050711");
+        octx.fillStyle = bg;
+        octx.fillRect(0, 0, out.width, out.height);
+
+        // Composite live sphere canvas
+        octx.drawImage(canvas, 0, 0);
+
+        // Publication-clean footer strip
+        const fy = canvas.height;
+        octx.fillStyle = "#070b18";
+        octx.fillRect(0, fy, out.width, out.height - fy);
+        octx.strokeStyle = "rgba(56, 232, 255, 0.35)";
+        octx.lineWidth = Math.max(1, dpr);
+        octx.beginPath();
+        octx.moveTo(0, fy);
+        octx.lineTo(out.width, fy);
+        octx.stroke();
+
+        const padX = Math.round(15*dpr);
+        lines.forEach((line,i) => {
+          octx.fillStyle = i === 0 ? "#f4f7ff" : (/^(Radius|Illustration|Axial)/.test(line) ? "#ffbf47" : "#becce6");
+          octx.font = (i===0 ? "700 " : "500 ") + Math.round((i===0 ? 14 : 11)*dpr) + 'px "DejaVu Sans", Arial, sans-serif';
+          octx.fillText(line,padX,fy+Math.round((23+20*i)*dpr),out.width-2*padX);
+        });
+
+        const link = document.createElement("a");
+        link.download = "bloch_ball_snapshot.png";
+        link.href = out.toDataURL("image/png");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+
+      document.getElementById("btn-snapshot").addEventListener("click", saveSnapshotPNG);
+
+      // Playback
+      const btnPause = document.getElementById("btn-pause");
+      btnPause.addEventListener("click", () => {
+        state.paused = !state.paused;
+        btnPause.textContent = state.paused ? "Play" : "Pause";
+        btnPause.classList.toggle("active", state.paused);
+      });
+
+      document.getElementById("btn-clear").addEventListener("click", restartTrails);
+
+      // Speed slider
+      const sliderSpeed = document.getElementById("slider-speed");
+      const valSpeed = document.getElementById("val-speed");
+      sliderSpeed.addEventListener("input", () => {
+        state.speed = parseFloat(sliderSpeed.value);
+        valSpeed.textContent = state.speed.toFixed(2) + "x";
+      });
+
+      // Custom launch sliders
+      const sliderS = document.getElementById("slider-s");
+      const valS = document.getElementById("val-s");
+      sliderS.addEventListener("input", syncCustomStart);
+
+      const sliderA = document.getElementById("slider-a");
+      const valA = document.getElementById("val-a");
+      sliderA.addEventListener("input", syncCustomStart);
+      syncCustomStart();
+
+      // Toggles
+      document.getElementById("chk-pinwheel").addEventListener("change", (e) => {
+        state.showPinwheel = e.target.checked;
+      });
+      document.getElementById("chk-orbit").addEventListener("change", (e) => {
+        state.autoOrbit = e.target.checked;
+      });
+      document.getElementById("chk-trails").addEventListener("change", (e) => {
+        state.longTrails = e.target.checked;
+      });
+
+      /* =======================================================================
+         10. INITIALIZATION
+         ======================================================================= */
+      buildPinwheelArrows();
+      launchFountainBurst();
+      updateTelemetry();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
