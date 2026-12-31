@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Ridge Explorer: Slide, Save, Two Replays, Rewind</title>
+<meta name="description" content="Two valleys, one ridge. Start right beside the ridge and see where you end up. Then run time backward and find both kinds of start side by side. Illustration only. Not a proof." />
+<link rel="canonical" href="https://gervaseus-beep.github.io/ntcr-demos/ridge-explorer/" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://gervaseus-beep.github.io/ntcr-demos/ridge-explorer/" />
+<meta property="og:title" content="The Ridge Explorer" />
+<meta property="og:description" content="Two valleys, one ridge. Start right beside the ridge and see where you end up. Then run time backward and find both kinds of start side by side. Illustration only. Not a proof." />
+<meta property="og:image" content="https://gervaseus-beep.github.io/ntcr-demos/ridge-explorer/preview.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="627" />
+<meta property="og:image:alt" content="A white ridge line between an amber region and a blue region. Two paths leave the ridge, one to each side. Illustration only. Not a proof." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="The Ridge Explorer" />
+<meta name="twitter:description" content="Two valleys, one ridge. Start right beside the ridge and see where you end up. Then run time backward and find both kinds of start side by side. Illustration only. Not a proof." />
+<meta name="twitter:image" content="https://gervaseus-beep.github.io/ntcr-demos/ridge-explorer/preview.png" />
+<meta name="twitter:image:alt" content="A white ridge line between an amber region and a blue region. Two paths leave the ridge, one to each side. Illustration only. Not a proof." />
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel2: #182033;
+    --border: #25304a;
+    --text: #e6edf7;
+    --muted: #93a4c3;
+    --c-ridge: #f1f5f9;
+    --c-b1: #f59e0b;
+    --c-b3: #38bdf8;
+    --c-bar: #c084fc;
+    --c-lock: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  header {
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #101625 0%, #0b0f17 100%);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  header h1 { margin: 0; font-size: 1.15rem; font-weight: 650; letter-spacing: 0.01em; }
+  header .sub { font-size: 0.84rem; color: var(--muted); }
+  .t-ridge { color: var(--c-ridge); font-weight: 650; }
+  .t-b1    { color: var(--c-b1);    font-weight: 650; }
+  .t-b3    { color: var(--c-b3);    font-weight: 650; }
+  .t-bar   { color: var(--c-bar);   font-weight: 650; }
+  .t-lock  { color: var(--c-lock);  font-weight: 650; }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 650;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .badge.ok {
+    color: var(--c-lock);
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(52, 211, 153, 0.1);
+  }
+  .badge.warn {
+    color: var(--c-b1);
+    border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.1);
+  }
+  .wrap {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 13px 16px 22px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 13px;
+  }
+  @media (max-width: 1060px) { .wrap { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 0.92rem; font-weight: 650; color: var(--text); }
+  .card-note  { font-size: 0.77rem; color: var(--muted); }
+
+  canvas {
+    width: 100%;
+    border-radius: 8px;
+    background: #090d14;
+    border: 1px solid #1e2840;
+    display: block;
+    cursor: crosshair;
+  }
+  .controls {
+    grid-column: 1 / -1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 14px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 11px 16px;
+    align-items: center;
+  }
+  .ctrl { display: flex; flex-direction: column; gap: 5px; }
+  .ctrl label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.79rem;
+    color: var(--muted);
+  }
+  .ctrl label strong {
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--c-b3); cursor: pointer; }
+  #slT     { accent-color: var(--c-bar); }
+  #slEta   { accent-color: var(--c-b1); }
+  #slScrub { accent-color: var(--c-lock); }
+
+  .btn-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .playbar > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .playbar input { flex: 1; min-width: 130px; }
+  .playbar button { padding: 8px 14px; font-size: 0.84rem; }
+  button {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  button:hover { background: #212c46; border-color: #3a4c73; }
+  button.active {
+    background: rgba(241, 245, 249, 0.14);
+    border-color: var(--c-ridge);
+    color: #fff;
+  }
+  button.v-btn.active, button.v-btn:hover { border-color: var(--c-bar); color: #f3e8ff; }
+  button.v-btn.active { background: rgba(192, 132, 252, 0.22); }
+  button.play-btn {
+    background: rgba(52, 211, 153, 0.15);
+    border-color: rgba(52, 211, 153, 0.55);
+    color: #d1fae5;
+  }
+  button.play-btn:hover { background: rgba(52, 211, 153, 0.27); }
+  button.pb-btn.active {
+    background: linear-gradient(90deg, rgba(245,158,11,0.18), rgba(56,189,248,0.18));
+    border-color: var(--c-b3);
+    color: #fff;
+  }
+
+  .stages {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  @media (max-width: 900px) { .stages { grid-template-columns: repeat(2, 1fr); } }
+  .stage {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    transition: border-color 0.15s, background 0.15s;
+  }
+  #st1 { border-top-color: rgba(241, 245, 249, 0.55); }
+  #st2 { border-top-color: rgba(192, 132, 252, 0.65); }
+  #st3 { border-top-color: rgba(52, 211, 153, 0.65); }
+  #st4 { border-top-color: rgba(56, 189, 248, 0.65); }
+  #st1.lit { border-color: var(--c-ridge); background: rgba(241, 245, 249, 0.07); color: var(--text); }
+  #st2.lit { border-color: var(--c-bar);   background: rgba(192, 132, 252, 0.10); color: var(--text); }
+  #st3.lit { border-color: var(--c-lock);  background: rgba(52, 211, 153, 0.09);  color: var(--text); }
+  #st4.lit { border-color: var(--c-b3);    background: linear-gradient(120deg, rgba(245,158,11,0.09), rgba(56,189,248,0.10)); color: var(--text); }
+  .stage .st-title { font-weight: 700; margin-bottom: 3px; font-size: 0.82rem; }
+
+  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .metric {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+  .metric.m-ridge { border-left-color: var(--c-ridge); }
+  .metric.m-lock  { border-left-color: var(--c-lock); }
+  .metric.m-pull  { border-left-color: var(--c-b1); }
+  .metric.m-check { border-left-color: var(--c-b3); }
+  .metric .k { font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  .metric .v {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.78rem;
+    color: var(--text);
+    word-break: break-word;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    align-items: center;
+  }
+  .dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .line-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 2px;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .dash-swatch {
+    display: inline-block;
+    width: 14px;
+    height: 0;
+    border-top: 2px dashed var(--c-lock);
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  footer {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 0 16px 20px;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  footer .disclaimer {
+    background: rgba(192, 132, 252, 0.05);
+    border: 1px solid rgba(192, 132, 252, 0.24);
+    border-radius: 10px;
+    padding: 9px 13px;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.77rem;
+    color: #cbd5e1;
+  }
+
+  /* ---- pocket layout: phones only. The picture stays put; the panel under it changes. ---- */
+  body.pocket { height: 100vh; height: 100dvh; overflow: hidden auto; display: flex; flex-direction: column; overscroll-behavior: none; }
+  body.pocket > header, body.pocket > .wrap, body.pocket > footer { display: none; }
+  #pk { display: none; }
+  .plain { color: var(--text); font-size: 0.95rem; line-height: 1.5; max-width: 62rem; margin-bottom: 7px; }
+  .disclaimer a { color: #7fc8ff; }
+  body.pocket #pk { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0 8px 6px; gap: 6px; }
+  #pkTop { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 4px 0; }
+  #pkTop b { font-size: 1.02rem; }
+  #pkTop span { font-size: 0.74rem; color: var(--muted); }
+  #pkPic { position: relative; touch-action: manipulation; }
+  #pkKey { display: flex; justify-content: space-between; font-size: 0.74rem; color: var(--muted); padding: 0 4px; }
+  #pkSteps { display: grid; grid-template-columns: auto auto 1fr auto; gap: 5px; }
+  #pkSteps span { text-align: center; font-size: 0.76rem; font-weight: 650; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); }
+  #pkSteps span.on { color: #0b0f17; border-color: transparent; }
+  #pkSteps span:nth-child(1).on { background: var(--c-ridge); }
+  #pkSteps span:nth-child(2).on { background: var(--c-bar); }
+  #pkSteps span:nth-child(3).on { background: var(--c-lock); }
+  #pkSteps span:nth-child(4).on { background: var(--c-b3); }
+  #pkSay { font-size: 0.88rem; min-height: 3.1em; line-height: 1.4; padding: 0 4px; }
+  @media (max-width: 350px) { #pkSay { font-size: 0.78rem; min-height: 3.3em; } }
+  #pk sub, #pk sup { line-height: 0; }
+  #pkBar { display: flex; align-items: center; gap: 8px; }
+  #pkBar button { padding: 10px 14px; font-size: 0.86rem; white-space: nowrap; }
+  #pkBar input { flex: 1; min-width: 0; height: 32px; }
+  #pkTabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  #pkTabs button { padding: 9px 0; font-size: 0.8rem; }
+  #pkBody { flex: 1; min-height: 96px; overflow-y: auto; }
+  #pkBody > div { display: none; }
+  #pkBody > div.on { display: block; }
+  #pkBody > #pkEnergy.on { height: 100%; display: flex; flex-direction: column; gap: 3px; }
+  #pkEnergy p { margin: 0 4px; font-size: 0.74rem; color: var(--muted); }
+  #pkBody canvas { cursor: default; }
+  #pkAdjust .ctrl { margin-bottom: 7px; }
+  #pkAdjust .row { display: grid; grid-template-columns: 5.6rem 1fr 3.6rem; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+  #pkAdjust .row input { height: 34px; }
+  #pkAdjust .row strong { text-align: right; font-family: ui-monospace, Menlo, monospace; font-size: 0.78rem; color: var(--text); white-space: nowrap; overflow: hidden; }
+  #pkAdjust .btn-row { flex-wrap: nowrap; }
+  #pkAdjust .btn-row button { flex: 1; padding: 9px 4px; font-size: 0.76rem; }
+  @media (orientation: landscape) {
+    body.pocket #pk { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 5px; }
+    #pkTop { grid-area: 1 / 1 / 2 / 3; padding-top: 5px; }
+    #pkPic { grid-area: 2 / 1 / 5 / 2; }
+    #pkKey { display: none; }
+    #pkSteps { grid-area: 2 / 2; } #pkSteps span { padding: 2px 6px; font-size: 0.72rem; }
+    #pkSay { grid-area: 3 / 2; font-size: 0.8rem; min-height: 2.9em; }
+    #pkBar { grid-area: 5 / 1; } #pkBar button { padding: 6px 12px; }
+    #pkLow { grid-area: 4 / 2 / 6 / 3; }
+    #pkTabs button { padding: 5px 0; font-size: 0.74rem; }
+  }
+  #pkLow { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 6px; }
+  #pkAbout { font-size: 0.8rem; color: var(--muted); }
+  #pkAbout > * { margin-bottom: 9px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>The Ridge Explorer: Slide, Save, Two Replays, Rewind</h1>
+    <div class="sub">
+      <div class="plain">In plain words: think of two valleys with a ridge between them. A start exactly on the ridge slides along it to a resting point, X<sub>2</sub>.
+      Right beside it, as close as you like, there are starts that end in one valley (X<sub>1</sub>) and starts that end in the other (X<sub>3</sub>). Press Play, under the picture, to watch it.</div>
+      Exact 3-variable invariant reduction of <code>d = 10,000</code>, <code>&gamma; = 0.299213</code> &rho;&#775; = F(&rho;) &mdash;
+      illustrates the common-boundary theorem (Theorem 9 of the paper): among full-rank states,
+      <span class="t-b1">&part;B<sub>1</sub></span> = <span class="t-b3">&part;B<sub>3</sub></span> = <span class="t-ridge">B<sub>2</sub></span>
+      (where <span class="t-b1">B<sub>1</sub></span>, <span class="t-ridge">B<sub>2</sub></span>, <span class="t-b3">B<sub>3</sub></span> are starts that go to X<sub>1</sub>, X<sub>2</sub>, X<sub>3</sub>).
+    </div>
+  </div>
+  <div id="selfCheckBadge" class="badge">Computing resting states&hellip;</div>
+</header>
+
+<div class="wrap">
+  <div class="controls">
+    <div class="ctrl">
+      <label><span>View (3-Var Flow)</span><strong id="sliceLabel">Diagonal Slice (c = 0)</strong></label>
+      <div class="btn-row">
+        <button id="btnDiag" class="active">Diagonal (c = 0)</button>
+        <button id="btnOff">Off-Diagonal (p, c)</button>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <label><span>Mode</span><strong id="clickModeLabel">Start near the ridge</strong></label>
+      <div class="btn-row">
+        <button id="btnSnap" class="active">Start near the ridge</button>
+        <button id="btnT2fCW" class="v-btn" title="Diagonal start Z(&lambda;0) with the same energy as X2">Same energy as X<sub>2</sub></button>
+        <button id="btnFree">Free drop</button>
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <label><span>Slide time <span class="t-bar">T</span></span><strong id="valT" class="t-bar">1.80</strong></label>
+      <input id="slT" type="range" min="0.4" max="3.4" step="0.05" value="1.80" />
+    </div>
+
+    <div class="ctrl">
+      <label><span>Nudge along the axis <span class="t-b1">&minus;&eta;</span> / <span class="t-b3">+&eta;</span></span><strong id="valEta">1.0e-4</strong></label>
+      <input id="slEta" type="range" min="-6.0" max="-2.5" step="0.05" value="-4.0" />
+    </div>
+
+    <div class="ctrl">
+      <label><span>Zoom around <span class="t-ridge">X<sub>2</sub></span></span><strong id="valZoom">1.0&times; (Full Window)</strong></label>
+      <input id="slZoom" type="range" min="0" max="2.18" step="0.02" value="0" />
+    </div>
+  </div>
+
+  <!-- Four color-coded proof-stage callouts -->
+  <div class="stages">
+    <div class="stage" id="st1">
+      <div class="st-title t-ridge">1. Slide</div>
+      The start <span class="t-ridge">Y</span> slides along the ridge until it is close to <span class="t-ridge">X<sub>2</sub></span>.
+    </div>
+    <div class="stage" id="st2">
+      <div class="st-title t-bar">2. Save</div>
+      At time <span class="t-bar">T</span> the state is saved. Two copies are nudged a little: one toward <span class="t-b1">X<sub>1</sub></span>, one toward <span class="t-b3">X<sub>3</sub></span>.
+    </div>
+    <div class="stage" id="st3">
+      <div class="st-title t-lock">3. Two replays</div>
+      Each nudged copy is run forward by itself. Nothing splits: these are two separate runs from one saved state. Once a run's energy is below that of <span class="t-bar">X<sub>2</sub></span> (<span class="t-lock">green dot</span>), where it ends up is settled. The green dot marks the first replay sample below the threshold. That can be the first point. The dashed line bounds the amber path's energy from above. It can start below, cross later or stay above. In the numbers, &Delta;t is the time since the nudge.
+    </div>
+    <div class="stage" id="st4">
+      <div class="st-title"><span class="t-b1">4. Re</span><span class="t-b3">wind</span></div>
+      Both nudged copies are run backward from <span class="t-bar">T</span> to 0. They land at <span class="t-b1">Y<sub>1</sub></span> and <span class="t-b3">Y<sub>3</sub></span>, right beside <span class="t-ridge">Y</span>. <span class="t-b1">Y<sub>1</sub></span> goes to <span class="t-b1">X<sub>1</sub></span>, and <span class="t-b3">Y<sub>3</sub></span> goes to <span class="t-b3">X<sub>3</sub></span>.
+    </div>
+  </div>
+
+  <!-- Left Panel: State Space -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title" id="leftTitle">
+        Exact 2D Invariant Slice (c = 0) &mdash; <span class="t-b1">B<sub>1</sub></span> / <span class="t-b3">B<sub>3</sub></span> &amp; Estimated Ridge <span class="t-ridge">B<sub>2</sub></span>
+      </div>
+      <div class="card-note" id="leftNote">Click anywhere to place start Y</div>
+    </div>
+    <canvas id="cvState" width="760" height="500"></canvas>
+    <div class="ctrl playbar">
+      <div>
+        <button id="btnPlay" class="play-btn">&#9654; Play Steps</button>
+        <input id="slScrub" type="range" min="0" max="1" step="0.002" value="0" />
+        <button id="btnPullback" class="pb-btn active">Rewind</button>
+        <button id="btnReset">Reset</button>
+      </div>
+      <label><span>Playback progress <span style="opacity:0.75;">(non-uniform speed)</span> &middot; <strong id="valAnim">Ready</strong></span><strong id="valScrub">Model t = 0.00</strong></label>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--c-b1)"></span><span class="t-b1">B<sub>1</sub></span> (to X<sub>1</sub>)</span>
+      <span><span class="dot" style="background:var(--c-b3)"></span><span class="t-b3">B<sub>3</sub></span> (to X<sub>3</sub>)</span>
+      <span><span class="line-swatch" style="background:var(--c-ridge)"></span><span class="t-ridge">B<sub>2</sub></span> (estimated ridge)</span>
+      <span><span class="line-swatch" style="background:var(--c-bar)"></span><span class="t-bar">&Phi; = &Phi;(X<sub>2</sub>)</span> barrier</span>
+      <span><span class="dot" style="background:var(--c-lock)"></span><span class="t-lock">destination settled</span> (&Phi; &lt; &Phi;<sub>2</sub>, by the energy rule)</span>
+      <span style="opacity:0.85;">Ball/cones: schematic (not to scale)</span>
+    </div>
+  </div>
+
+  <!-- Right Panel: Energy Meter + Readouts -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">
+        Energy Meter (full state) &mdash; Energy relative to <span class="t-bar">X<sub>2</sub></span> &times; 10<sup>4</sup>
+      </div>
+      <div class="card-note" id="energyBoundNote">
+        <span class="dash-swatch"></span><span class="t-lock">the speed limit's upper bound on the energy</span> (amber path, from T)
+      </div>
+    </div>
+    <canvas id="cvEnergy" width="560" height="315"></canvas>
+    <div class="metrics">
+      <div class="metric m-ridge">
+        <div class="k">Start <span class="t-ridge">Y</span> &amp; Slide Contraction</div>
+        <div class="v" id="mStart">&mdash;</div>
+      </div>
+      <div class="metric m-lock">
+        <div class="k"><span class="t-lock">Speed limit's upper bound on the energy</span> (loss &ge; (&Delta;&theta;)<sup>2</sup>/&Delta;t)</div>
+        <div class="v" id="mBures">&mdash;</div>
+      </div>
+      <div class="metric m-pull">
+        <div class="k">Rewind (<span class="t-b1">Y<sub>1</sub></span>, <span class="t-b3">Y<sub>3</sub></span>) &mdash; exact d&times;d Frobenius</div>
+        <div class="v" id="mPull">&mdash;</div>
+      </div>
+      <div class="metric m-check">
+        <div class="k"><span class="t-lock">Destination settled</span> (energy rule) &amp; Forward Re-Check</div>
+        <div class="v" id="mCheck">&mdash;</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="disclaimer">
+    <strong>Numerical illustration only &mdash; not a proof.</strong>
+    Integrates the exact 3-variable invariant reduction <code>&rho;(p, q, c) = [[p, c], [c, q]] &oplus; &ell;' I<sub>d&minus;2</sub></code>
+    using the published formulas for the flow and its energy (version 1.12, issued 29 December 2026;
+    Zenodo <a href="https://doi.org/10.5281/zenodo.25771178">10.5281/zenodo.25771178</a>, all versions <a href="https://doi.org/10.5281/zenodo.24173290">10.5281/zenodo.24173290</a>)
+    at <code>d = 10,000</code>, <code>&gamma; = 0.299213</code> via RK4 in IEEE-754 double precision.
+    In the diagonal view (<code>c = 0</code>), trajectories stay identically in the drawn 2D plane; in the off-diagonal view (<code>c &ne; 0</code>),
+    the background colors and ridge describe launch states with <code>q = max(&ell;(p), 1.05 c<sup>2</sup>/p)</code> while curves show the <code>(p, c)</code> projection
+    and the Energy Meter tracks the full 3-variable state. The circle and cones around X<sub>2</sub> are schematic (not to scale).
+    Illustrates the common-boundary theorem (Theorem 9 of the paper) inside this symmetric family; does not prove smoothness, connectedness, or zero volume in full <code>d<sup>2</sup>&minus;1</code> dimensions.
+    <div style="margin-top:6px; font-size:0.70rem; opacity:0.82;">In the published Coq files: T2fR, T2fC, T2fCW, BURES1b; formulas in SPEC_TARGET.v and R2G_TARGET.v.</div>
+  </div>
+</footer>
+
+<div id="pk">
+  <div id="pkTop"><b>The Ridge Explorer</b><span>an illustration, not a proof</span></div>
+  <div id="pkPic"></div>
+  <div id="pkKey"><span><span class="dot" style="background:var(--c-b1)"></span>ends at X<sub>1</sub></span><span><span class="line-swatch" style="background:var(--c-ridge)"></span>estimated ridge</span><span><span class="dot" style="background:var(--c-b3)"></span>ends at X<sub>3</sub></span></div>
+  <div id="pkSteps"><span>1 Slide</span><span>2 Save</span><span>3 Two replays</span><span>4 Rewind</span></div>
+  <div id="pkSay" aria-live="off"></div>
+  <div id="pkBar"></div>
+  <div id="pkLow">
+  <div id="pkTabs"><button data-t="pkEnergy" class="active">Energy</button><button data-t="pkAdjust">Adjust</button><button data-t="pkNumbers">Numbers</button><button data-t="pkAbout">About</button></div>
+  <div id="pkBody"><div id="pkEnergy" class="on"><p>Energy compared with X<sub>2</sub> (&times; 10<sup>4</sup>), over time</p></div><div id="pkAdjust"></div><div id="pkNumbers"></div><div id="pkAbout"></div></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const D = 10000;
+  const G = 0.299213;
+  const E_COAX = [1.0, -1.0 / (D - 1), 0.0];
+  const thetaOf = p => Math.asin(Math.sqrt(p));
+
+  function evalReduced(p, q, c) {
+    const ellp = (1.0 - p - q) / (D - 2);
+    const det2 = p * q - c * c;
+    if (!(p > 0 && q > 0 && ellp > 0 && det2 > 0)) return null;
+
+    const m = 0.5 * (p + q);
+    const delta = 0.5 * (p - q);
+    const R = Math.hypot(delta, c);
+    const lp = m + R;
+    const lm = det2 / lp;
+    const ln_lp = Math.log(lp);
+    const ln_lm = Math.log(lm);
+    const ln_ellp = Math.log(ellp);
+
+    const u = R / m;
+    let beta;
+    if (u < 1e-6) {
+      const u2 = u * u;
+      beta = (1.0 + u2 / 3.0 + (u2 * u2) / 5.0) / m;
+    } else if (u < 0.5) {
+      beta = Math.atanh(u) / R;
+    } else {
+      beta = (0.5 * (ln_lp - ln_lm)) / R;
+    }
+    const alpha = 0.5 * (ln_lp + ln_lm);
+
+    const L00 = alpha + beta * delta;
+    const L11 = alpha - beta * delta;
+    const L01 = beta * c;
+
+    const P = p * p + q * q + 2.0 * c * c + (D - 2) * ellp * ellp;
+    const sqrt_p = Math.sqrt(p);
+    const A = 2.0 * (1.0 - sqrt_p);
+    const B = (D * P - 1.0) / (D - 1);
+    const S = A + B;
+    const S2 = S * S;
+    const a = -(1.0 + B / S2) / sqrt_p;
+    const kappa = -(2.0 * D * A) / ((D - 1) * S2);
+
+    const H00 = a + kappa * (p - 1.0 / D) + G * L00;
+    const H11 = kappa * (q - 1.0 / D) + G * L11;
+    const H01 = kappa * c + G * L01;
+    const hp = kappa * (ellp - 1.0 / D) + G * ln_ellp;
+
+    const mu = p * H00 + q * H11 + 2.0 * c * H01 + (D - 2) * ellp * hp;
+
+    const dp = 4.0 * p * (mu - H00) - 4.0 * c * H01;
+    const dq = 4.0 * q * (mu - H11) - 4.0 * c * H01;
+    const dc = 2.0 * c * (2.0 * mu - H00 - H11) - 2.0 * (p + q) * H01;
+
+    const tr_rho_L = lp * ln_lp + lm * ln_lm + (D - 2) * ellp * ln_ellp;
+    const Phi = A + A / S + G * tr_rho_L;
+    const tr_rho_H2 =
+      p * (H00 * H00 + H01 * H01) +
+      q * (H01 * H01 + H11 * H11) +
+      2.0 * c * H01 * (H00 + H11) +
+      (D - 2) * ellp * hp * hp;
+    const vr = tr_rho_H2 - mu * mu;
+    return { dp, dq, dc, Phi, vr, ellp, minEig: Math.min(lm, ellp) };
+  }
+
+  function frobDist(s1, s2) {
+    const e1 = (1.0 - s1[0] - s1[1]) / (D - 2);
+    const e2 = (1.0 - s2[0] - s2[1]) / (D - 2);
+    return Math.sqrt(
+      (s1[0] - s2[0]) ** 2 +
+      (s1[1] - s2[1]) ** 2 +
+      2.0 * (s1[2] - s2[2]) ** 2 +
+      (D - 2) * (e1 - e2) ** 2
+    );
+  }
+
+  function rk4Step(st, dt) {
+    const r1 = evalReduced(st[0], st[1], st[2]);
+    if (!r1) return null;
+    const s2 = [st[0] + 0.5 * dt * r1.dp, st[1] + 0.5 * dt * r1.dq, st[2] + 0.5 * dt * r1.dc];
+    const r2 = evalReduced(s2[0], s2[1], s2[2]);
+    if (!r2) return null;
+    const s3 = [st[0] + 0.5 * dt * r2.dp, st[1] + 0.5 * dt * r2.dq, st[2] + 0.5 * dt * r2.dc];
+    const r3 = evalReduced(s3[0], s3[1], s3[2]);
+    if (!r3) return null;
+    const s4 = [st[0] + dt * r3.dp, st[1] + dt * r3.dq, st[2] + dt * r3.dc];
+    const r4 = evalReduced(s4[0], s4[1], s4[2]);
+    if (!r4) return null;
+    const next = [
+      st[0] + (dt / 6.0) * (r1.dp + 2.0 * r2.dp + 2.0 * r3.dp + r4.dp),
+      st[1] + (dt / 6.0) * (r1.dq + 2.0 * r2.dq + 2.0 * r3.dq + r4.dq),
+      st[2] + (dt / 6.0) * (r1.dc + 2.0 * r2.dc + 2.0 * r3.dc + r4.dc),
+    ];
+    if (!evalReduced(next[0], next[1], next[2])) return null;
+    return next;
+  }
+
+  function coaxV(s) {
+    const p = s * s;
+    return evalReduced(p, (1.0 - p) / (D - 1), 0.0).dp;
+  }
+  function findRestingStates() {
+    const roots = [];
+    for (let i = 0; i < 350; i++) {
+      let a = 0.50 + i * 0.001, b = a + 0.001;
+      let va = coaxV(a), vb = coaxV(b);
+      if (va * vb <= 0) {
+        for (let k = 0; k < 80; k++) {
+          const mid = 0.5 * (a + b), vm = coaxV(mid);
+          if (va * vm <= 0) b = mid; else { a = mid; va = vm; }
+        }
+        roots.push(0.5 * (a + b));
+      }
+    }
+    return roots.map(s => {
+      const p = s * s, ell = (1.0 - p) / (D - 1);
+      const info = evalReduced(p, ell, 0.0);
+      return { s, p, ell, state: [p, ell, 0.0], Phi: info.Phi, res: Math.abs(info.dp) };
+    });
+  }
+
+  const REST = findRestingStates();
+  const X1 = REST[0], X2 = REST[1], X3 = REST[2];
+
+  function findT2fCWWitness() {
+    const Yswap = [X2.ell, X2.p, 0.0];
+    const Zof = lam => [
+      (1.0 - lam) * X1.p + lam * Yswap[0],
+      (1.0 - lam) * X1.ell + lam * Yswap[1],
+      0.0,
+    ];
+    let lo = 0.0, hi = 1.0;
+    for (let k = 0; k < 85; k++) {
+      const mid = 0.5 * (lo + hi);
+      const fm = evalReduced(...Zof(mid)).Phi - X2.Phi;
+      if (fm <= 0.0) lo = mid; else hi = mid;
+    }
+    const lam0 = 0.5 * (lo + hi);
+    const st = Zof(lam0);
+    const info = evalReduced(...st);
+    return { lam0, state: st, Phi: info.Phi, vr: info.vr, errPhi: Math.abs(info.Phi - X2.Phi) };
+  }
+  const T2FCW = findT2fCWWitness();
+
+  const maxStatRes = Math.max(X1.res, X2.res, X3.res);
+  const badge = document.getElementById("selfCheckBadge");
+  if (REST.length === 3 && maxStatRes < 1e-13 && T2FCW.errPhi < 1e-13) {
+    badge.className = "badge ok";
+    badge.textContent = `JS Math OK · |F(Xi)|≤${maxStatRes.toExponential(1)} · |Φ(Z0)−Φ2|=${T2FCW.errPhi.toExponential(1)}`;
+  } else {
+    badge.className = "badge warn";
+    badge.textContent = `Check warning: roots=${REST.length}`;
+  }
+
+  const VIEW_BASE = {
+    diag: { pMin: 0.335, pMax: 0.545, yMin: -2.0, yMax: 7.2 },
+    off:  { pMin: 0.335, pMax: 0.545, yMin: -0.82, yMax: 0.82 },
+  };
+  const ellOf = p => (1.0 - p) / (D - 1);
+
+  function sliceToState(mode, p, y) {
+    const ell = ellOf(p);
+    if (mode === "diag") return [p, ell * Math.exp(y), 0.0];
+    const c = y * Math.sqrt(p * X2.ell);
+    return [p, Math.max(ell, (1.05 * c * c) / p), c];
+  }
+  function stateToSlice(mode, st) {
+    return mode === "diag"
+      ? [st[0], Math.log(st[1] / ellOf(st[0]))]
+      : [st[0], st[2] / Math.sqrt(st[0] * X2.ell)];
+  }
+
+  function classifyBasinFast(st, dt = 0.04, maxSteps = 2200) {
+    let cur = st;
+    for (let i = 0; i < maxSteps; i++) {
+      const info = evalReduced(cur[0], cur[1], cur[2]);
+      if (!info) return 0;
+      if (info.Phi < X2.Phi - 1e-12) return cur[0] < X2.p ? 1 : 3;
+      const nxt = rk4Step(cur, dt);
+      if (!nxt) return 0;
+      cur = nxt;
+    }
+    return 2;
+  }
+
+  function bisectRidgeP(mode, y) {
+    let lo = X1.p + 0.005, hi = X3.p - 0.005;
+    const bLo = classifyBasinFast(sliceToState(mode, lo, y), 0.03, 1500);
+    const bHi = classifyBasinFast(sliceToState(mode, hi, y), 0.03, 1500);
+    if (bLo !== 1 || bHi !== 3) return { ok: false, status: "unbracketed", p: null };
+    for (let k = 0; k < 46; k++) {
+      const mid = 0.5 * (lo + hi);
+      const side = classifyBasinFast(sliceToState(mode, mid, y), 0.025, 2200);
+      if (side === 1) lo = mid;
+      else if (side === 3) hi = mid;
+      else if (side === 0) return { ok: false, status: "invalid", p: null };
+      else return { ok: true, status: "unresolved_bracket", p: 0.5 * (lo + hi), width: hi - lo };
+    }
+    return { ok: true, status: "bracketed", p: 0.5 * (lo + hi), width: hi - lo };
+  }
+
+  function integrateForward(st0, tMax, dt, stopAtWell = true) {
+    const pts = [];
+    let cur = st0.slice();
+    const info0 = evalReduced(cur[0], cur[1], cur[2]);
+    if (!info0) return null;
+    const phi0 = info0.Phi;
+    const th0 = thetaOf(cur[0]);
+
+    let lockIdx = -1, lockSide = 2, maxUpDPhi = 0, maxBuresViol = 0, peakEff = 0;
+    let prevPhi = phi0;
+    pts.push({ t: 0, st: cur.slice(), Phi: phi0, emin: 0, phiCeil: phi0 });
+    if (phi0 < X2.Phi - 1e-11) {
+      lockIdx = 0;
+      lockSide = cur[0] < X2.p ? 1 : 3;
+    }
+
+    const steps = Math.round(tMax / dt);
+    for (let i = 1; i <= steps; i++) {
+      const nxt = rk4Step(cur, dt);
+      if (!nxt) break;
+      cur = nxt;
+      const t = i * dt;
+      const info = evalReduced(cur[0], cur[1], cur[2]);
+      if (!info) break;
+      if (info.Phi - prevPhi > maxUpDPhi) maxUpDPhi = info.Phi - prevPhi;
+      prevPhi = info.Phi;
+
+      const dth = thetaOf(cur[0]) - th0;
+      const emin = (dth * dth) / t;
+      const dphi = phi0 - info.Phi;
+      if (emin - dphi > maxBuresViol) maxBuresViol = emin - dphi;
+      if (dphi > 1e-14 && emin / dphi > peakEff) peakEff = emin / dphi;
+
+      pts.push({ t, st: cur.slice(), Phi: info.Phi, emin, phiCeil: phi0 - emin });
+
+      if (lockIdx === -1 && info.Phi < X2.Phi - 1e-11) {
+        lockIdx = pts.length - 1;
+        lockSide = cur[0] < X2.p ? 1 : 3;
+      }
+      if (stopAtWell && lockIdx !== -1) {
+        const tgt = lockSide === 1 ? X1.state : X3.state;
+        if (frobDist(cur, tgt) < 2.5e-3 && t - pts[lockIdx].t > 1.5) break;
+      }
+    }
+    return { pts, lockIdx, lockSide, maxUpDPhi, maxBuresViol, peakEff, phi0 };
+  }
+
+  function integrateBackward(stT, T, dt) {
+    const steps = Math.round(T / dt);
+    const pts = [];
+    let cur = stT.slice();
+    const info0 = evalReduced(cur[0], cur[1], cur[2]);
+    if (!info0) return { ok: false, pts: [] };
+    pts.push({ t: T, st: cur.slice(), Phi: info0.Phi });
+    for (let i = 1; i <= steps; i++) {
+      const nxt = rk4Step(cur, -dt);
+      if (!nxt) return { ok: false, pts };
+      cur = nxt;
+      const info = evalReduced(cur[0], cur[1], cur[2]);
+      if (!info) return { ok: false, pts };
+      pts.push({ t: T - i * dt, st: cur.slice(), Phi: info.Phi });
+    }
+    pts.reverse();
+    return { ok: true, pts, start: cur };
+  }
+
+  const TL = { waitEnd: 0.28, growEnd: 0.72, pauseEnd: 0.79 };
+
+  function mapGrowProgress(uGrow, branch) {
+    if (!branch || branch.pts.length < 2) return { idx: 0, fast: false };
+    const pts = branch.pts;
+    const tStart = pts[0].t;
+    const tSpan = pts[pts.length - 1].t - tStart;
+    if (uGrow <= 0) return { idx: 0, fast: false };
+    if (uGrow >= 1) return { idx: pts.length - 1, fast: false };
+
+    const tLockRel = branch.lockIdx >= 0 ? (pts[branch.lockIdx].t - tStart) : Math.min(6.0, tSpan * 0.25);
+    const tSlow = Math.min(tSpan, Math.max(tLockRel * 2.0, 4.0));
+    let tRel, fast = false;
+    if (tSlow >= tSpan * 0.92) {
+      tRel = uGrow * tSpan;
+    } else if (uGrow <= 0.45) {
+      tRel = (uGrow / 0.45) * tSlow;
+    } else {
+      tRel = tSlow + ((uGrow - 0.45) / 0.55) * (tSpan - tSlow);
+      fast = true;
+    }
+    const dtEst = tSpan / (pts.length - 1);
+    const idx = Math.max(0, Math.min(pts.length - 1, Math.round(tRel / dtEst)));
+    return { idx, fast };
+  }
+
+  const state = {
+    mode: "diag",
+    clickMode: "snap",
+    T: 1.80,
+    eta: 1e-4,
+    zoom: 1.0,
+    showPullback: true,
+    ySelect: 4.5,
+    freeStart: null,
+    scrub: 0.0,
+    playing: false,
+    animId: null,
+    bgCanvas: null,
+    ridgeCurve: [],
+    barrierGrid: null,
+    exp: null,
+    lastErr: null,
+  };
+
+  function getViewBounds() {
+    const b = VIEW_BASE[state.mode];
+    const z = state.zoom;
+    const halfP = 0.5 * (b.pMax - b.pMin) / z;
+    const blend = Math.min(1, (z - 1) / 1.5);
+    const midP = (1 - blend) * (0.5 * (b.pMin + b.pMax)) + blend * X2.p;
+    const yZoom = 1 + 0.35 * (z - 1);
+    const halfY = 0.5 * (b.yMax - b.yMin) / Math.min(yZoom, 4.0);
+    const targetCenter = state.mode === "diag"
+      ? (1 - blend) * 2.6 + blend * Math.min(1.4, halfY * 0.58)
+      : 0.0;
+    let yMin = Math.max(b.yMin, targetCenter - halfY);
+    let yMax = Math.min(b.yMax, targetCenter + halfY);
+    if (yMin > -0.22 * halfY) {
+      yMin = Math.max(b.yMin, -0.22 * halfY);
+      yMax = Math.min(b.yMax, yMin + 2.0 * halfY);
+    }
+    return { pMin: midP - halfP, pMax: midP + halfP, yMin, yMax };
+  }
+
+  function updateSliceHeaders() {
+    const lt = document.getElementById("leftTitle");
+    const ln = document.getElementById("leftNote");
+    if (state.mode === "diag") {
+      document.getElementById("sliceLabel").textContent = "Diagonal Slice (c = 0)";
+      lt.innerHTML = `Exact 2D Invariant Slice (c = 0) &mdash; <span class="t-b1">B<sub>1</sub></span> / <span class="t-b3">B<sub>3</sub></span> &amp; Estimated Ridge <span class="t-ridge">B<sub>2</sub></span>`;
+      ln.textContent = "Click anywhere to place start Y";
+    } else {
+      document.getElementById("sliceLabel").textContent = "Off-Diag Projection (p, c)";
+      lt.innerHTML = `3-Variable Flow Projection (p, c) &mdash; <span class="t-b1">B<sub>1</sub></span> / <span class="t-b3">B<sub>3</sub></span> &amp; Estimated Ridge <span class="t-ridge">B<sub>2</sub></span>`;
+      ln.textContent = "Colors/ridge: launch starts q = max(ℓ(p), 1.05 c²/p)";
+    }
+  }
+
+  function recomputeBackground() {
+    const vb = getViewBounds();
+    const gw = 104, gh = 64;
+    const off = document.createElement("canvas");
+    off.width = gw; off.height = gh;
+    const ctx = off.getContext("2d");
+    const img = ctx.createImageData(gw, gh);
+    const phiGrid = new Float64Array(gw * gh);
+
+    for (let j = 0; j < gh; j++) {
+      const y = vb.yMax - ((j + 0.5) / gh) * (vb.yMax - vb.yMin);
+      for (let i = 0; i < gw; i++) {
+        const p = vb.pMin + ((i + 0.5) / gw) * (vb.pMax - vb.pMin);
+        const st = sliceToState(state.mode, p, y);
+        const info = evalReduced(st[0], st[1], st[2]);
+        const idx = j * gw + i;
+        phiGrid[idx] = info ? info.Phi - X2.Phi : 1.0;
+
+        let side;
+        if (!info) side = 0;
+        else if (info.Phi < X2.Phi - 1e-12) side = p < X2.p ? 1 : 3;
+        else side = classifyBasinFast(st, 0.05, 900);
+
+        const k = idx * 4;
+        const sub = info && info.Phi < X2.Phi;
+        if (side === 1) {
+          img.data[k] = sub ? 70 : 46; img.data[k+1] = sub ? 44 : 29; img.data[k+2] = sub ? 14 : 15; img.data[k+3] = 255;
+        } else if (side === 3) {
+          img.data[k] = sub ? 13 : 14; img.data[k+1] = sub ? 47 : 31; img.data[k+2] = sub ? 76 : 53; img.data[k+3] = 255;
+        } else {
+          img.data[k] = 24; img.data[k+1] = 28; img.data[k+2] = 40; img.data[k+3] = 255;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    state.bgCanvas = off;
+    state.barrierGrid = { gw, gh, phiGrid, vb };
+
+    const curve = [];
+    for (let k = 0; k <= 36; k++) {
+      const y = vb.yMin + (k / 36) * (vb.yMax - vb.yMin);
+      const r = bisectRidgeP(state.mode, y);
+      if (r.ok && r.p !== null) curve.push({ p: r.p, y });
+    }
+    state.ridgeCurve = curve;
+  }
+
+  function recomputeExperiment() {
+    state.lastErr = null;
+    if (state.clickMode === "t2fcw") {
+      const traj = integrateForward(T2FCW.state, 20.0, 0.01, true);
+      state.exp = traj ? { kind: "t2fcw", Y: T2FCW.state, traj } : null;
+      updateReadouts();
+      return;
+    }
+    if (state.clickMode === "free") {
+      if (!state.freeStart) state.freeStart = [X2.p - 0.025, state.ySelect];
+      const [p0, y0] = state.freeStart;
+      const Y = sliceToState(state.mode, p0, y0);
+      const traj = integrateForward(Y, 130.0, 0.015, true);
+      if (!traj) {
+        state.exp = null;
+        state.lastErr = "Invalid start state outside full-rank cone.";
+      } else {
+        state.exp = { kind: "free", Y, y0, traj };
+      }
+      updateReadouts();
+      return;
+    }
+
+    const y0 = state.ySelect;
+    const br = bisectRidgeP(state.mode, y0);
+    if (!br.ok || br.p === null) {
+      state.exp = null;
+      state.lastErr = `Could not bracket boundary at y=${y0.toFixed(2)} (${br.status}).`;
+      updateReadouts();
+      return;
+    }
+    const Y = sliceToState(state.mode, br.p, y0);
+    const dtWait = 0.005, dtGrow = 0.01;
+
+    const waitRes = integrateForward(Y, state.T, dtWait, false);
+    if (!waitRes) {
+      state.exp = null;
+      state.lastErr = "Forward Slide left full-rank cone.";
+      updateReadouts();
+      return;
+    }
+    const rhoT = waitRes.pts[waitRes.pts.length - 1].st;
+    const distY = frobDist(Y, X2.state);
+    const distT = frobDist(rhoT, X2.state);
+
+    const pushM = [rhoT[0] - state.eta * E_COAX[0], rhoT[1] - state.eta * E_COAX[1], rhoT[2]];
+    const pushP = [rhoT[0] + state.eta * E_COAX[0], rhoT[1] + state.eta * E_COAX[1], rhoT[2]];
+
+    const growM = evalReduced(...pushM) ? integrateForward(pushM, 130.0, dtGrow, true) : null;
+    const growP = evalReduced(...pushP) ? integrateForward(pushP, 130.0, dtGrow, true) : null;
+    if (growM) growM.pts.forEach(pt => { pt.t += state.T; });
+    if (growP) growP.pts.forEach(pt => { pt.t += state.T; });
+
+    const pbM = evalReduced(...pushM) ? integrateBackward(pushM, state.T, dtWait) : { ok: false, pts: [] };
+    const pbP = evalReduced(...pushP) ? integrateBackward(pushP, state.T, dtWait) : { ok: false, pts: [] };
+
+    let fwdM = null, fwdP = null, dY1 = null, dY3 = null;
+    if (pbM.ok) { dY1 = frobDist(pbM.start, Y); fwdM = classifyBasinFast(pbM.start, 0.015, 5500); }
+    if (pbP.ok) { dY3 = frobDist(pbP.start, Y); fwdP = classifyBasinFast(pbP.start, 0.015, 5500); }
+
+    const tEnd = Math.max(
+      state.T + 1.0,
+      growM ? growM.pts[growM.pts.length - 1].t : state.T + 1,
+      growP ? growP.pts[growP.pts.length - 1].t : state.T + 1
+    );
+
+    state.exp = {
+      kind: "ridge", Y, y0, brStatus: br.status, rhoT, distY, distT,
+      waitRes, pushM, pushP, growM, growP, pbM, pbP,
+      dY1, dY3, fwdM, fwdP, tEnd,
+    };
+    updateReadouts();
+  }
+
+  function updateReadouts() {
+    const mStart = document.getElementById("mStart");
+    const mBures = document.getElementById("mBures");
+    const mPull  = document.getElementById("mPull");
+    const mCheck = document.getElementById("mCheck");
+    const exp = state.exp;
+    const boundNote = document.getElementById("energyBoundNote");
+    if (boundNote) {
+      boundNote.innerHTML = (exp && (exp.kind === "free" || exp.kind === "t2fcw"))
+        ? `<span class="dash-swatch"></span><span class="t-lock">the speed limit's upper bound on the energy</span> (from the run's start)`
+        : `<span class="dash-swatch"></span><span class="t-lock">the speed limit's upper bound on the energy</span> (amber path, from T)`;
+    }
+    if (!exp) {
+      mStart.innerHTML = `<span class="t-b1">${state.lastErr || "No valid trajectory."}</span>`;
+      mBures.textContent = "—"; mPull.textContent = "—"; mCheck.textContent = "—";
+      return;
+    }
+
+    if (exp.kind === "t2fcw") {
+      const pts = exp.traj.pts;
+      const idx = Math.max(0, Math.min(pts.length - 1, Math.floor(state.scrub * (pts.length - 1))));
+      const cur = pts[idx];
+      const dphi = exp.traj.phi0 - cur.Phi;
+      mStart.innerHTML = `<span class="t-bar">Z(&lambda;<sub>0</sub>)</span>: p=${T2FCW.state[0].toFixed(6)} &lt; p<sub>2</sub> · |&Phi;&minus;&Phi;<sub>2</sub>|=${T2FCW.errPhi.toExponential(1)}`;
+      mBures.innerHTML = idx === 0
+        ? `t = 0.00 · &Phi; &approx; &Phi;(X<sub>2</sub>) (before first step)`
+        : `Energy lost since the start = <span class="t-b1">${dphi.toExponential(2)}</span> &ge; <span class="t-lock">E<sub>min</sub>=${cur.emin.toExponential(2)}</span> (viol=${exp.traj.maxBuresViol.toExponential(0)})`;
+      mPull.innerHTML = `Same energy as X<sub>2</sub> diagonal start (<span class="t-bar">&lambda;<sub>0</sub>=${T2FCW.lam0.toExponential(3)}</span>, Var=${T2FCW.vr.toExponential(2)})`;
+      mCheck.innerHTML = idx === 0
+        ? `Same energy as <span class="t-ridge">X<sub>2</sub></span>; press Play to watch immediate drop`
+        : `<span class="t-lock">IMMEDIATE DROP</span> &rarr; <span class="t-b1">X<sub>1</sub></span> (t=0.01: &Phi;&lt;&Phi;(X<sub>2</sub>), max rise=${exp.traj.maxUpDPhi.toExponential(0)})`;
+      return;
+    }
+
+    if (exp.kind === "free") {
+      const pts = exp.traj.pts;
+      const idx = Math.max(0, Math.min(pts.length - 1, Math.floor(state.scrub * (pts.length - 1))));
+      const cur = pts[idx];
+      const dphi = exp.traj.phi0 - cur.Phi;
+      const sideCls = exp.traj.lockSide === 1 ? "t-b1" : exp.traj.lockSide === 3 ? "t-b3" : "t-ridge";
+      const sideTxt = exp.traj.lockSide === 1 ? "B1 (X1)" : exp.traj.lockSide === 3 ? "B3 (X3)" : "Unresolved";
+      mStart.innerHTML = `p<sub>0</sub>=${exp.Y[0].toFixed(6)} · |Y&minus;X<sub>2</sub>|=${frobDist(exp.Y, X2.state).toExponential(2)}`;
+      mBures.innerHTML = idx === 0
+        ? `t = 0.00 · ready (peak=${(exp.traj.peakEff*100).toFixed(1)}%)`
+        : `Energy lost since the start = ${dphi.toExponential(2)} &ge; <span class="t-lock">E<sub>min</sub>=${cur.emin.toExponential(2)}</span> · peak=${(exp.traj.peakEff*100).toFixed(1)}%`;
+      mPull.textContent = "Switch to 'Start near the ridge' for Slide–Save–Two replays–Rewind";
+      mCheck.innerHTML = exp.traj.lockIdx === 0
+        ? `<span class="t-lock">Already below at the start</span> (<span class="${sideCls}">${sideTxt}</span>)`
+        : exp.traj.lockIdx > 0
+          ? `<span class="t-lock">Destination settled</span> <span class="${sideCls}">${sideTxt}</span> at t=${pts[exp.traj.lockIdx].t.toFixed(2)}`
+          : `Not below Φ(X2) within scan`;
+      return;
+    }
+
+    const brTag = exp.brStatus === "unresolved_bracket" ? " (bracketed)" : "";
+    mStart.innerHTML = `<span class="t-ridge">p<sub>Y</sub>=${exp.Y[0].toFixed(7)}</span>${brTag} · |Y&minus;X<sub>2</sub>| ${exp.distY.toExponential(1)} &rarr; <span class="t-bar">${exp.distT.toExponential(1)}</span>`;
+
+    const u = state.scrub;
+    const uGrow = u <= TL.waitEnd ? 0 : Math.min(1, (u - TL.waitEnd) / (TL.growEnd - TL.waitEnd));
+    if (exp.growM && exp.growP) {
+      const { idx: iM } = mapGrowProgress(uGrow, exp.growM);
+      const pM = exp.growM.pts[iM];
+      const dPhiM = exp.growM.phi0 - pM.Phi;
+      const peakPct = (Math.max(exp.growM.peakEff, exp.growP.peakEff) * 100).toFixed(1);
+      const maxV = Math.max(exp.growM.maxBuresViol, exp.growP.maxBuresViol);
+      if (uGrow > 0 && iM > 0) {
+        mBures.innerHTML = `Energy lost since the nudge = <span class="t-b1">${dPhiM.toExponential(2)}</span> &ge; <span class="t-lock">E<sub>min</sub>=${pM.emin.toExponential(2)}</span> · peak <span class="t-lock">${peakPct}%</span> (v=${maxV.toExponential(0)})`;
+      } else {
+        mBures.innerHTML = `Measured from <span class="t-bar">T=${state.T.toFixed(2)}</span> · sprint peak <span class="t-lock">${peakPct}%</span>`;
+      }
+    }
+
+    if (exp.pbM.ok && exp.pbP.ok) {
+      mPull.innerHTML = `<span class="t-b1">&Vert;Y<sub>1</sub>&minus;Y&Vert;<sub>F</sub>=${exp.dY1.toExponential(2)}</span> · <span class="t-b3">&Vert;Y<sub>3</sub>&minus;Y&Vert;<sub>F</sub>=${exp.dY3.toExponential(2)}</span>`;
+      const fmtLock = b => !b || b.lockIdx < 0
+        ? "&Delta;t=&mdash;"
+        : b.lockIdx === 0
+          ? "Already below at replay start (t = T, &Delta;t = 0.00)"
+          : `&Delta;t=${(b.pts[b.lockIdx].t - state.T).toFixed(2)}`;
+      const lockM = fmtLock(exp.growM);
+      const lockP = fmtLock(exp.growP);
+      const okBoth = exp.fwdM === 1 && exp.fwdP === 3;
+      mCheck.innerHTML = okBoth
+        ? `<span class="t-lock">PASS</span> (<span class="t-b1">Y<sub>1</sub>&rarr;X<sub>1</sub></span> ${lockM}, <span class="t-b3">Y<sub>3</sub>&rarr;X<sub>3</sub></span> ${lockP})`
+        : `<span class="t-b1">Check</span>: Y1&rarr;side ${exp.fwdM}, Y3&rarr;side ${exp.fwdP}`;
+    } else {
+      mPull.innerHTML = `<span class="t-b1">Rewind left full-rank D</span>`;
+      mCheck.textContent = "Lower nudge η (or slide time T) so backward flow stays positive definite (Stage 4).";
+    }
+  }
+
+  function getFontScale(cv) {
+    const cssW = cv.getBoundingClientRect().width || cv.width;
+    return cssW < 520 ? Math.min(1.65, 560 / Math.max(280, cssW)) : 1.0;
+  }
+
+  function drawBanner(ctx, x, y, text, color, fs) {
+    ctx.font = `700 ${Math.round(12 * fs)}px ui-sans-serif, system-ui, sans-serif`;
+    const tw = ctx.measureText(text).width;
+    const h = Math.round(22 * fs);
+    ctx.fillStyle = "rgba(11, 15, 23, 0.88)";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(x, y, tw + 16, h, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.fillText(text, x + 8, y + Math.round(15 * fs));
+  }
+
+  function drawStateCanvas() {
+    const cv = document.getElementById("cvState");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const fs = getFontScale(cv);
+    const pad = { l: Math.round(58 * fs), r: 18, t: 18, b: Math.round(42 * fs) };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+    const vb = getViewBounds();
+    const toX = p => pad.l + ((p - vb.pMin) / (vb.pMax - vb.pMin)) * pw;
+    const toY = y => pad.t + ((vb.yMax - y) / (vb.yMax - vb.yMin)) * ph;
+
+    ctx.clearRect(0, 0, W, H);
+    if (state.bgCanvas) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(state.bgCanvas, pad.l, pad.t, pw, ph);
+
+      ctx.strokeStyle = "rgba(255,255,255,0.07)";
+      ctx.lineWidth = 1;
+      for (let k = 1; k < 5; k++) {
+        const gx = pad.l + (k / 5) * pw, gy = pad.t + (k / 5) * ph;
+        ctx.beginPath(); ctx.moveTo(gx, pad.t); ctx.lineTo(gx, pad.t + ph); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pad.l, gy); ctx.lineTo(pad.l + pw, gy); ctx.stroke();
+      }
+      const y0Px = toY(0);
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.28)";
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.l, y0Px); ctx.lineTo(pad.l + pw, y0Px); ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (state.barrierGrid) {
+        const { gw, gh, phiGrid } = state.barrierGrid;
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.78)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        const cellX = i => pad.l + ((i + 0.5) / gw) * pw;
+        const cellY = j => pad.t + ((j + 0.5) / gh) * ph;
+        for (let j = 0; j < gh - 1; j++) {
+          for (let i = 0; i < gw - 1; i++) {
+            const v00 = phiGrid[j*gw + i], v10 = phiGrid[j*gw + i + 1];
+            const v01 = phiGrid[(j+1)*gw + i], v11 = phiGrid[(j+1)*gw + i + 1];
+            const segs = [];
+            if ((v00 < 0) !== (v10 < 0)) segs.push([cellX(i) + (v00/(v00-v10))*(pw/gw), cellY(j)]);
+            if ((v10 < 0) !== (v11 < 0)) segs.push([cellX(i+1), cellY(j) + (v10/(v10-v11))*(ph/gh)]);
+            if ((v01 < 0) !== (v11 < 0)) segs.push([cellX(i) + (v01/(v01-v11))*(pw/gw), cellY(j+1)]);
+            if ((v00 < 0) !== (v01 < 0)) segs.push([cellX(i), cellY(j) + (v00/(v00-v01))*(ph/gh)]);
+            if (segs.length >= 2) { ctx.moveTo(segs[0][0], segs[0][1]); ctx.lineTo(segs[1][0], segs[1][1]); }
+          }
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      if (state.ridgeCurve.length > 1) {
+        ctx.strokeStyle = "rgba(241, 245, 249, 0.92)";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        state.ridgeCurve.forEach((pt, idx) => {
+          const sx = toX(pt.p), sy = toY(pt.y);
+          if (idx === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.stroke();
+      }
+
+      const x2Px = toX(X2.p), x2Py = toY(0);
+      const ballR = Math.min(pw, ph) * 0.15;
+      ctx.strokeStyle = "rgba(241, 245, 249, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.arc(x2Px, x2Py, ballR, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const coneLen = ballR * 1.15, coneSpread = ballR * 0.28;
+      ctx.fillStyle = "rgba(245, 158, 11, 0.09)";
+      ctx.beginPath();
+      ctx.moveTo(x2Px, x2Py); ctx.lineTo(x2Px - coneLen, x2Py - coneSpread); ctx.lineTo(x2Px - coneLen, x2Py + coneSpread); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "rgba(56, 189, 248, 0.09)";
+      ctx.beginPath();
+      ctx.moveTo(x2Px, x2Py); ctx.lineTo(x2Px + coneLen, x2Py - coneSpread); ctx.lineTo(x2Px + coneLen, x2Py + coneSpread); ctx.closePath();
+      ctx.fill();
+
+      const exp = state.exp;
+      if (exp && (exp.kind === "free" || exp.kind === "t2fcw")) {
+        const pts = exp.traj.pts;
+        const maxIdx = Math.max(0, Math.min(pts.length - 1, Math.floor(state.scrub * (pts.length - 1))));
+        const col = exp.traj.lockSide === 1 ? "#f59e0b" : exp.traj.lockSide === 3 ? "#38bdf8" : "#f1f5f9";
+        if (maxIdx >= 1) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.7;
+          ctx.beginPath();
+          for (let i = 0; i <= maxIdx; i++) {
+            const [p, y] = stateToSlice(state.mode, pts[i].st);
+            if (i === 0) ctx.moveTo(toX(p), toY(y)); else ctx.lineTo(toX(p), toY(y));
+          }
+          ctx.stroke();
+        }
+        const st0 = stateToSlice(state.mode, pts[0].st);
+        const startCol = exp.kind === "t2fcw" ? "#c084fc" : "#f1f5f9";
+        drawDot(ctx, toX(st0[0]), toY(st0[1]), 6, startCol, "#0b0f17");
+        drawLabel(ctx, toX(st0[0]) + 9, toY(st0[1]) - 6, exp.kind === "t2fcw" ? "Z(λ0) · same energy as X2" : "Start", startCol, fs);
+
+        const head = stateToSlice(state.mode, pts[maxIdx].st);
+        drawDot(ctx, toX(head[0]), toY(head[1]), 5.5, col, "#fff");
+        if (exp.traj.lockIdx >= 0 && exp.traj.lockIdx <= maxIdx) {
+          const lp = stateToSlice(state.mode, pts[exp.traj.lockIdx].st);
+          drawDot(ctx, toX(lp[0]), toY(lp[1]), 4.8, "#34d399", "#064e3b");
+        }
+      } else if (exp && exp.kind === "ridge") {
+        const u = state.scrub;
+        const uWait = Math.min(1, u / TL.waitEnd);
+        const uGrow = u <= TL.waitEnd ? 0 : Math.min(1, (u - TL.waitEnd) / (TL.growEnd - TL.waitEnd));
+        const inPause = u > TL.growEnd && u <= TL.pauseEnd;
+        const uPull = u <= TL.pauseEnd ? 0 : Math.min(1, (u - TL.pauseEnd) / (1.0 - TL.pauseEnd));
+
+        const wPts = exp.waitRes.pts;
+        const wMax = Math.max(0, Math.min(wPts.length - 1, Math.floor(uWait * (wPts.length - 1))));
+        if (wMax >= 1) {
+          ctx.strokeStyle = "#f1f5f9";
+          ctx.lineWidth = 3.0;
+          ctx.beginPath();
+          for (let i = 0; i <= wMax; i++) {
+            const [p, y] = stateToSlice(state.mode, wPts[i].st);
+            if (i === 0) ctx.moveTo(toX(p), toY(y)); else ctx.lineTo(toX(p), toY(y));
+          }
+          ctx.stroke();
+        }
+
+        const ySlice = stateToSlice(state.mode, exp.Y);
+        drawDot(ctx, toX(ySlice[0]), toY(ySlice[1]), 6, "#f1f5f9", "#0b0f17");
+        drawLabel(ctx, toX(ySlice[0]) + 9, toY(ySlice[1]) - 6, "Y near B2", "#f1f5f9", fs);
+
+        if (u < TL.waitEnd) {
+          const curW = stateToSlice(state.mode, wPts[wMax].st);
+          drawDot(ctx, toX(curW[0]), toY(curW[1]), 5.5, "#f1f5f9", "#0f172a");
+        }
+
+        let isFast = false;
+        if (uGrow > 0) {
+          const dimGrow = state.showPullback && uPull > 0;
+          const drawBranch = (branch, color) => {
+            if (!branch) return;
+            const pts = branch.pts;
+            const { idx: mIdx, fast } = mapGrowProgress(uGrow, branch);
+            if (fast) isFast = true;
+            if (mIdx >= 1) {
+              ctx.save();
+              ctx.globalAlpha = dimGrow ? 0.30 : 1.0;
+              ctx.strokeStyle = color;
+              ctx.lineWidth = 2.6;
+              ctx.beginPath();
+              for (let i = 0; i <= mIdx; i++) {
+                const [p, y] = stateToSlice(state.mode, pts[i].st);
+                if (i === 0) ctx.moveTo(toX(p), toY(y)); else ctx.lineTo(toX(p), toY(y));
+              }
+              ctx.stroke();
+              if (!dimGrow && !inPause) {
+                const head = stateToSlice(state.mode, pts[mIdx].st);
+                drawDot(ctx, toX(head[0]), toY(head[1]), 5.5, color, "#0b0f17");
+              }
+              if (branch.lockIdx >= 0 && branch.lockIdx <= mIdx) {
+                const lp = stateToSlice(state.mode, pts[branch.lockIdx].st);
+                drawDot(ctx, toX(lp[0]), toY(lp[1]), 5.2, "#34d399", "#064e3b");
+              }
+              ctx.restore();
+            }
+          };
+          drawBranch(exp.growM, "#f59e0b");
+          drawBranch(exp.growP, "#38bdf8");
+
+          const rtSlice = stateToSlice(state.mode, exp.rhoT);
+          drawDot(ctx, toX(rtSlice[0]), toY(rtSlice[1]), inPause ? 6.5 : 4.8, "#c084fc", "#ffffff");
+        }
+
+        if (state.showPullback && uPull > 0) {
+          const drawPB = (pb, color, tag, dx) => {
+            if (!pb || !pb.ok || pb.pts.length < 2) return;
+            const pts = pb.pts, total = pts.length - 1;
+            const minIdx = Math.max(0, Math.floor((1 - uPull) * total));
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.1;
+            ctx.setLineDash([5, 4]);
+            ctx.beginPath();
+            for (let i = total; i >= minIdx; i--) {
+              const [p, y] = stateToSlice(state.mode, pts[i].st);
+              if (i === total) ctx.moveTo(toX(p), toY(y)); else ctx.lineTo(toX(p), toY(y));
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+            const head = stateToSlice(state.mode, pts[minIdx].st);
+            drawDot(ctx, toX(head[0]), toY(head[1]), 5.2, color, "#fff");
+            if (minIdx === 0) drawLabel(ctx, toX(head[0]) + dx, toY(head[1]) + 15 * fs, tag, color, fs);
+          };
+          drawPB(exp.pbM, "#f59e0b", "Y1", -26);
+          drawPB(exp.pbP, "#38bdf8", "Y3", 10);
+        }
+
+        if (isFast && u <= TL.growEnd) {
+          drawBanner(ctx, pad.l + 10, pad.t + 10, "⏩ Fast-forwarding replays to X1 / X3", "#34d399", fs);
+        } else if (inPause && state.showPullback) {
+          drawBanner(ctx, pad.l + 10, pad.t + 10, "⏸ Saved state at T — preparing rewind", "#c084fc", fs);
+        } else if (uPull > 0 && uPull < 1 && state.showPullback) {
+          drawBanner(ctx, pad.l + 10, pad.t + 10, "⏪ Rewinding T → 0 (tracing Y1, Y3)", "#38bdf8", fs);
+        }
+      }
+
+      [
+        { X: X1, name: "X1", col: "#f59e0b" },
+        { X: X2, name: "X2", col: "#f1f5f9" },
+        { X: X3, name: "X3", col: "#38bdf8" },
+      ].forEach(({ X, name, col }) => {
+        const sx = toX(X.p), sy = toY(0);
+        if (sx >= pad.l - 10 && sx <= pad.l + pw + 10 && sy >= pad.t - 10 && sy <= pad.t + ph + 10) {
+          drawDot(ctx, sx, sy, 6.5, col, "#0b0f17");
+          drawLabel(ctx, sx - 8, sy + 18 * fs, name, col, fs);
+        }
+      });
+
+      ctx.restore();
+    }
+
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `${Math.round(11 * fs)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = "center";
+    for (let k = 0; k <= 4; k++) {
+      const p = vb.pMin + (k / 4) * (vb.pMax - vb.pMin);
+      const atEdge = fs > 1 && k === 4;
+      ctx.textAlign = atEdge ? "right" : "center";
+      ctx.fillText(p.toFixed(state.zoom > 15 ? 5 : state.zoom > 3 ? 4 : 3), atEdge ? W - 4 : toX(p), pad.t + ph + Math.round(16 * fs));
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = `${Math.round(12 * fs)}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText("Corner entry p = Re ρ00", pad.l + pw / 2, H - 7);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `${Math.round(11 * fs)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    for (let k = 0; k <= 4; k++) {
+      const y = vb.yMin + (k / 4) * (vb.yMax - vb.yMin);
+      ctx.fillText(y.toFixed(state.mode === "diag" ? 1 : 2), pad.l - 7, toY(y) + 4);
+    }
+    ctx.save();
+    ctx.translate(Math.round(15 * fs), pad.t + ph / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = `${Math.round(12 * fs)}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText(state.mode === "diag" ? "Block excess ln(q / ℓ(p))" : "Normalized coupling c / √(p ℓ2)", 0, 0);
+    ctx.restore();
+  }
+
+  function drawEnergyCanvas() {
+    const cv = document.getElementById("cvEnergy");
+    const ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height;
+    const fs = getFontScale(cv);
+    const pad = { l: Math.round(54 * fs), r: 16, t: 18, b: Math.round(36 * fs) };
+    const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+    ctx.clearRect(0, 0, W, H);
+    const exp = state.exp;
+    if (!exp) return;
+
+    const scaleE = phi => (phi - X2.Phi) * 1e4;
+    let tMax = 10.0, eMax = 0.8;
+    const eMin = Math.min(scaleE(X1.Phi), scaleE(X3.Phi)) - 0.25;
+
+    if (exp.kind === "free" || exp.kind === "t2fcw") {
+      const pts = exp.traj.pts;
+      tMax = Math.max(2.0, pts[pts.length - 1].t);
+      eMax = exp.kind === "t2fcw" ? 0.55 : Math.max(0.6, scaleE(pts[0].Phi) * 1.15);
+    } else {
+      tMax = Math.max(4.0, exp.tEnd);
+      const eStart = scaleE(exp.waitRes.pts[0].Phi);
+      eMax = Math.max(0.5, Math.min(6.0, eStart * 1.18 + 0.2));
+    }
+
+    const toX = t => pad.l + (t / tMax) * pw;
+    const toY = e => pad.t + ((eMax - e) / (eMax - eMin)) * ph;
+
+    const yZero = toY(0);
+    ctx.fillStyle = "rgba(52, 211, 153, 0.065)";
+    ctx.fillRect(pad.l, yZero, pw, pad.t + ph - yZero);
+
+    ctx.strokeStyle = "#c084fc";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, yZero); ctx.lineTo(pad.l + pw, yZero); ctx.stroke();
+    ctx.setLineDash([]);
+    drawLabel(ctx, fs > 1 ? pad.l + pw * 0.46 : pad.l + 6, yZero - 5, "Φ(X2) barrier (0)", "#c084fc", fs);
+
+    const y1 = toY(scaleE(X1.Phi)), y3 = toY(scaleE(X3.Phi));
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.38)";
+    ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(pad.l, y1); ctx.lineTo(pad.l + pw, y1); ctx.stroke();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.38)";
+    ctx.beginPath(); ctx.moveTo(pad.l, y3); ctx.lineTo(pad.l + pw, y3); ctx.stroke();
+    ctx.setLineDash([]);
+    drawLabel(ctx, fs > 1 ? pad.l + pw * 0.1 : pad.l + pw - Math.round(44 * fs), y1 - 4, "Φ(X1)", "#f59e0b", fs);
+    if (fs > 1) drawLabel(ctx, pad.l + pw * 0.1 + Math.round(48 * fs), y1 - 4, "Φ(X3)", "#38bdf8", fs); // phones: both names on the left, clear of the curves
+    else drawLabel(ctx, pad.l + pw - Math.round(44 * fs), y3 + Math.round(12 * fs), "Φ(X3)", "#38bdf8", fs);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+
+    const drawBuresCeiling = (pts, mIdx) => {
+      if (mIdx < 1) return;
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.78)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (let i = 0; i <= mIdx; i++) {
+        const sx = toX(pts[i].t), sy = toY(scaleE(pts[i].phiCeil));
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+    };
+
+    if (exp.kind === "free" || exp.kind === "t2fcw") {
+      const pts = exp.traj.pts;
+      const mIdx = Math.max(0, Math.min(pts.length - 1, Math.floor(state.scrub * (pts.length - 1))));
+      const col = exp.traj.lockSide === 1 ? "#f59e0b" : exp.traj.lockSide === 3 ? "#38bdf8" : "#f1f5f9";
+      drawBuresCeiling(pts, mIdx);
+      if (mIdx >= 1) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= mIdx; i++) {
+          const sx = toX(pts[i].t), sy = toY(scaleE(pts[i].Phi));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+      if (exp.kind === "t2fcw") drawDot(ctx, toX(0), toY(0), 5, "#c084fc", "#0b0f17");
+      drawDot(ctx, toX(pts[mIdx].t), toY(scaleE(pts[mIdx].Phi)), 4.5, col, "#fff");
+    } else {
+      const tx = toX(state.T);
+      ctx.strokeStyle = "rgba(192, 132, 252, 0.5)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(tx, pad.t); ctx.lineTo(tx, pad.t + ph); ctx.stroke();
+      ctx.setLineDash([]);
+      drawLabel(ctx, tx + 4, pad.t + Math.round(13 * fs), `Save T=${state.T.toFixed(2)}`, "#c084fc", fs);
+
+      const u = state.scrub;
+      const uWait = Math.min(1, u / TL.waitEnd);
+      const uGrow = u <= TL.waitEnd ? 0 : Math.min(1, (u - TL.waitEnd) / (TL.growEnd - TL.waitEnd));
+
+      const wPts = exp.waitRes.pts;
+      const wMax = Math.max(0, Math.min(wPts.length - 1, Math.floor(uWait * (wPts.length - 1))));
+      if (wMax >= 1) {
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let i = 0; i <= wMax; i++) {
+          const sx = toX(wPts[i].t), sy = toY(scaleE(wPts[i].Phi));
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+
+      if (uGrow > 0) {
+        const plotE = (branch, col, drawCeil) => {
+          if (!branch) return;
+          const pts = branch.pts;
+          const { idx: mIdx } = mapGrowProgress(uGrow, branch);
+          if (drawCeil) drawBuresCeiling(pts, mIdx);
+          if (mIdx >= 1) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (let i = 0; i <= mIdx; i++) {
+              const sx = toX(pts[i].t), sy = toY(scaleE(pts[i].Phi));
+              if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+            }
+            ctx.stroke();
+          }
+          drawDot(ctx, toX(pts[mIdx].t), toY(scaleE(pts[mIdx].Phi)), 4.5, col, "#0b0f17");
+          if (branch.lockIdx >= 0 && branch.lockIdx <= mIdx) {
+            const lp = pts[branch.lockIdx];
+            drawDot(ctx, toX(lp.t), toY(scaleE(lp.Phi)), 5, "#34d399", "#064e3b");
+          }
+        };
+        plotE(exp.growM, "#f59e0b", true);
+        plotE(exp.growP, "#38bdf8", false);
+      }
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(pad.l, pad.t, pw, ph);
+
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `${Math.round(11 * fs)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = "center";
+    for (let k = 0; k <= 4; k++) {
+      const t = (k / 4) * tMax;
+      const atEdge = fs > 1 && k === 4;
+      ctx.textAlign = atEdge ? "right" : "center";
+      ctx.fillText(t.toFixed(1), atEdge ? W - 4 : toX(t), pad.t + ph + Math.round(15 * fs));
+    }
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = `${Math.round(12 * fs)}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText("Model time t", pad.l + pw / 2, H - 5);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = `${Math.round(11 * fs)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    for (let k = 0; k <= 4; k++) {
+      const e = eMin + (k / 4) * (eMax - eMin);
+      ctx.fillText(e.toFixed(1), pad.l - 6, toY(e) + 4);
+    }
+  }
+
+  function drawDot(ctx, x, y, r, fill, stroke) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = stroke; ctx.stroke();
+  }
+
+  function drawLabel(ctx, x, y, text, color, fs = 1.0) {
+    ctx.font = `600 ${Math.round(11 * fs)}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(11, 15, 23, 0.82)";
+    const w = ctx.measureText(text).width;
+    const h = Math.round(13 * fs);
+    ctx.fillRect(x - 2, y - Math.round(10 * fs), w + 4, h);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  function updateStageHighlight() {
+    const u = state.scrub;
+    const isRidge = state.exp && state.exp.kind === "ridge";
+    document.getElementById("st1").classList.toggle("lit", isRidge && u <= TL.waitEnd);
+    document.getElementById("st2").classList.toggle("lit", isRidge && ((u > TL.waitEnd * 0.9 && u <= TL.waitEnd + 0.08) || (u > TL.growEnd && u <= TL.pauseEnd)));
+    document.getElementById("st3").classList.toggle("lit", isRidge && u > TL.waitEnd && u <= TL.growEnd);
+    document.getElementById("st4").classList.toggle("lit", isRidge && u > TL.pauseEnd);
+
+    const lbl = document.getElementById("valScrub");
+    if (!state.exp) { lbl.textContent = "—"; return; }
+    if (state.exp.kind === "free" || state.exp.kind === "t2fcw") {
+      const pts = state.exp.traj.pts;
+      const idx = Math.max(0, Math.min(pts.length - 1, Math.floor(u * (pts.length - 1))));
+      lbl.textContent = `Model t = ${pts[idx].t.toFixed(2)}`;
+    } else if (u <= TL.waitEnd) {
+      lbl.textContent = `Slide · Model t = ${((u / TL.waitEnd) * state.T).toFixed(2)}`;
+    } else if (u <= TL.growEnd) {
+      const uGrow = (u - TL.waitEnd) / (TL.growEnd - TL.waitEnd);
+      const b = state.exp.growM || state.exp.growP;
+      const { idx, fast } = mapGrowProgress(uGrow, b);
+      const tNow = b ? b.pts[idx].t : state.T;
+      lbl.textContent = `${fast ? "Two replays (fast)" : "Two replays"} · Model t = ${tNow.toFixed(2)}`;
+    } else if (u <= TL.pauseEnd) {
+      lbl.textContent = `Save at T · Model t = ${state.T.toFixed(2)}`;
+    } else {
+      const frac = (u - TL.pauseEnd) / (1.0 - TL.pauseEnd);
+      lbl.textContent = `Rewind · Model t = ${((1 - frac) * state.T).toFixed(2)} → 0`;
+    }
+  }
+
+  function renderAll() {
+    updateStageHighlight();
+    updateReadouts();
+    drawStateCanvas();
+    drawEnergyCanvas();
+  }
+
+  function setModeButtons(cm) {
+    state.clickMode = cm;
+    document.getElementById("btnSnap").classList.toggle("active", cm === "snap");
+    document.getElementById("btnT2fCW").classList.toggle("active", cm === "t2fcw");
+    document.getElementById("btnFree").classList.toggle("active", cm === "free");
+    document.getElementById("clickModeLabel").textContent =
+      cm === "snap" ? "Start near the ridge" : cm === "t2fcw" ? "Same energy as X2" : "Free drop";
+  }
+
+  function stopAnim() {
+    state.playing = false;
+    if (state.animId) cancelAnimationFrame(state.animId);
+    state.animId = null;
+    document.getElementById("btnPlay").textContent =
+      (state.scrub > 0.005 && state.scrub < 0.995) ? "▶ Resume" : "▶ Play Steps";
+    document.getElementById("valAnim").textContent =
+      (state.scrub > 0.005 && state.scrub < 0.995) ? "Paused" : "Ready";
+  }
+
+  function startAnim(fromZero = false) {
+    stopAnim();
+    state.playing = true;
+    if (fromZero || state.scrub >= 0.995) state.scrub = 0;
+    document.getElementById("btnPlay").textContent = "❚❚ Pause";
+    document.getElementById("valAnim").textContent = "Playing";
+    let last = performance.now();
+    function tick(now) {
+      if (!state.playing) return;
+      const dtSec = Math.max(0, Math.min(0.05, (now - last) / 1000)); // a browser's first frame time can lie just before the start
+      last = now;
+      state.scrub = Math.min(1.0, state.scrub + dtSec * 0.14);
+      document.getElementById("slScrub").value = state.scrub.toFixed(3);
+      renderAll();
+      if (state.scrub >= 1.0) stopAnim();
+      else state.animId = requestAnimationFrame(tick);
+    }
+    state.animId = requestAnimationFrame(tick);
+  }
+
+  function scrollStateIntoView() {
+    if (document.body.classList.contains("pocket")) return;
+    // on a small screen the picture is below the buttons: bring it into view
+    const pic = document.getElementById("cvState"), box = pic.getBoundingClientRect();
+    if (box.top < 0 || box.top + 0.6 * box.height > window.innerHeight) {
+      pic.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }
+
+  document.getElementById("btnPlay").addEventListener("click", () => {
+    if (state.playing) { stopAnim(); return; }
+    startAnim(false);
+    scrollStateIntoView();
+  });
+
+  function switchSlice(newMode) {
+    state.mode = newMode;
+    state.ySelect = newMode === "diag" ? 4.5 : 0.55;
+    state.T = newMode === "diag" ? 1.80 : 1.40;
+    if (state.clickMode === "t2fcw") setModeButtons("snap");
+    state.freeStart = state.clickMode === "free" ? [X2.p - 0.025, state.ySelect] : null;
+    document.getElementById("slT").value = state.T.toFixed(2);
+    document.getElementById("valT").textContent = state.T.toFixed(2);
+    document.getElementById("btnDiag").classList.toggle("active", newMode === "diag");
+    document.getElementById("btnOff").classList.toggle("active", newMode === "off");
+    updateSliceHeaders();
+    recomputeBackground();
+    recomputeExperiment();
+    state.scrub = 0.0; document.getElementById("slScrub").value = "0";
+    stopAnim();
+    renderAll();
+  }
+
+  document.getElementById("btnDiag").addEventListener("click", () => switchSlice("diag"));
+  document.getElementById("btnOff").addEventListener("click", () => switchSlice("off"));
+
+  document.getElementById("btnSnap").addEventListener("click", () => {
+    setModeButtons("snap");
+    recomputeExperiment();
+    state.scrub = 0.0; document.getElementById("slScrub").value = "0";
+    stopAnim();
+    renderAll();
+  });
+
+  document.getElementById("btnT2fCW").addEventListener("click", () => {
+    stopAnim();
+    if (state.mode !== "diag" || state.zoom > 1.2) {
+      state.mode = "diag";
+      state.zoom = 1.0;
+      document.getElementById("slZoom").value = "0";
+      document.getElementById("valZoom").textContent = "1.0× (Full Window)";
+      document.getElementById("btnDiag").classList.add("active");
+      document.getElementById("btnOff").classList.remove("active");
+      updateSliceHeaders();
+      recomputeBackground();
+    }
+    setModeButtons("t2fcw");
+    recomputeExperiment();
+    startAnim(true);
+    scrollStateIntoView();
+  });
+
+  document.getElementById("btnFree").addEventListener("click", () => {
+    setModeButtons("free");
+    if (!state.freeStart) state.freeStart = [X2.p - 0.025, state.ySelect];
+    recomputeExperiment();
+    state.scrub = 0.0; document.getElementById("slScrub").value = "0";
+    stopAnim();
+    renderAll();
+  });
+
+  document.getElementById("btnPullback").addEventListener("click", (e) => {
+    state.showPullback = !state.showPullback;
+    e.target.classList.toggle("active", state.showPullback);
+    renderAll();
+  });
+
+  document.getElementById("btnReset").addEventListener("click", () => {
+    state.zoom = 1.0;
+    state.eta = 1e-4;
+    state.T = state.mode === "diag" ? 1.80 : 1.40;
+    state.ySelect = state.mode === "diag" ? 4.5 : 0.55;
+    state.freeStart = null;
+    setModeButtons("snap");
+    document.getElementById("slZoom").value = "0";
+    document.getElementById("valZoom").textContent = "1.0× (Full Window)";
+    document.getElementById("slEta").value = "-4.0";
+    document.getElementById("valEta").textContent = "1.0e-4";
+    document.getElementById("slT").value = state.T.toFixed(2);
+    document.getElementById("valT").textContent = state.T.toFixed(2);
+    updateSliceHeaders();
+    recomputeBackground();
+    recomputeExperiment();
+    state.scrub = 0.0; document.getElementById("slScrub").value = "0";
+    stopAnim();
+    renderAll();
+  });
+
+  document.getElementById("slT").addEventListener("input", (e) => {
+    stopAnim();
+    state.T = parseFloat(e.target.value);
+    document.getElementById("valT").textContent = state.T.toFixed(2);
+    if (state.clickMode !== "snap") setModeButtons("snap");
+    recomputeExperiment();
+    renderAll();
+  });
+
+  document.getElementById("slEta").addEventListener("input", (e) => {
+    stopAnim();
+    state.eta = Math.pow(10, parseFloat(e.target.value));
+    document.getElementById("valEta").textContent = state.eta.toExponential(1);
+    if (state.clickMode !== "snap") setModeButtons("snap");
+    recomputeExperiment();
+    renderAll();
+  });
+
+  document.getElementById("slZoom").addEventListener("input", (e) => {
+    state.zoom = Math.pow(10, parseFloat(e.target.value));
+    const lbl = state.zoom < 1.05 ? "1.0× (Full Window)" : `${state.zoom.toFixed(state.zoom < 10 ? 1 : 0)}×`;
+    document.getElementById("valZoom").textContent = lbl;
+    recomputeBackground();
+    renderAll();
+  });
+
+  document.getElementById("slScrub").addEventListener("input", (e) => {
+    state.scrub = Math.max(0.0, Math.min(1.0, parseFloat(e.target.value) || 0.0));
+    stopAnim();
+    renderAll();
+  });
+
+  document.getElementById("cvState").addEventListener("click", (e) => {
+    stopAnim();
+    const cv = e.target;
+    const rect = cv.getBoundingClientRect();
+    const fs = getFontScale(cv);
+    const sx = ((e.clientX - rect.left) / rect.width) * cv.width;
+    const sy = ((e.clientY - rect.top) / rect.height) * cv.height;
+    const pad = { l: Math.round(58 * fs), r: 18, t: 18, b: Math.round(42 * fs) };
+    const pw = cv.width - pad.l - pad.r, ph = cv.height - pad.t - pad.b;
+    const vb = getViewBounds();
+    const p = vb.pMin + Math.max(0.01, Math.min(0.99, (sx - pad.l) / pw)) * (vb.pMax - vb.pMin);
+    const y = vb.yMax - Math.max(0.02, Math.min(0.98, (sy - pad.t) / ph)) * (vb.yMax - vb.yMin);
+
+    if (state.clickMode === "t2fcw") setModeButtons("snap");
+    if (state.clickMode === "snap") state.ySelect = y;
+    else state.freeStart = [p, y];
+    recomputeExperiment();
+    startAnim(true);
+  });
+
+  window.addEventListener("resize", () => renderAll());
+
+  updateSliceHeaders();
+  recomputeBackground();
+  recomputeExperiment();
+  renderAll();
+
+  // ---- pocket layout (phones only). Moves the existing controls; adds no math. ----
+  if (window.matchMedia("(max-width: 640px) and (orientation: portrait), (max-height: 500px) and (max-width: 1000px) and (orientation: landscape)").matches) {
+    const $ = id => document.getElementById(id), put = (box, ...els) => els.forEach(e => $(box).appendChild(e));
+    const cvS = $("cvState"), cvE = $("cvEnergy");
+    document.body.classList.add("pocket");
+    put("pkPic", cvS); put("pkEnergy", cvE); put("pkBar", $("btnPlay"), $("slScrub"), $("btnReset"));
+    const row = (name, slider, value) => { const r = document.createElement("div"); r.className = "row"; r.innerHTML = `<span>${name}</span>`; r.append(slider, value); $("pkAdjust").appendChild(r); };
+    put("pkAdjust", $("btnSnap").parentElement);
+    row("Slide time", $("slT"), $("valT")); row("Nudge", $("slEta"), $("valEta")); row("Zoom", $("slZoom"), $("valZoom"));
+    put("pkAdjust", $("btnDiag").parentElement);
+    $("btnDiag").parentElement.style.marginTop = "6px";
+    put("pkNumbers", $("valScrub"), document.querySelector(".metrics"));
+    put("pkAbout", document.querySelector("header .sub"), document.querySelector(".legend"), $("energyBoundNote"), document.querySelector("footer .disclaimer"), $("selfCheckBadge"));
+    $("btnSnap").textContent = "Ridge start"; $("btnT2fCW").innerHTML = "Same energy"; $("btnDiag").textContent = "Diagonal view"; $("btnOff").textContent = "Off-diagonal view";
+    document.querySelectorAll("#pkTabs button").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll("#pkTabs button").forEach(x => x.classList.toggle("active", x === b));
+      document.querySelectorAll("#pkBody > div").forEach(d => d.classList.toggle("on", d.id === b.dataset.t));
+      $("pkBody").scrollTop = 0; fit(); renderAll();
+    }));
+    // let go of a slider and the run starts again, in full view
+    ["slT", "slEta"].forEach(id => $(id).addEventListener("change", () => startAnim(true)));
+
+    const say = () => {
+      const e = state.exp, u = state.scrub, st = [...document.querySelectorAll("#pkSteps span")];
+      if (!e) { st.forEach(x => x.classList.remove("on")); return state.lastErr || "No valid trajectory."; }
+      const ridge = e.kind === "ridge", rest = !state.playing && u < 0.005;
+      const step = !ridge || rest ? -1 : u <= TL.waitEnd ? 0 : u <= TL.growEnd ? 2 : u <= TL.pauseEnd ? 1 : 3, justSaved = step === 2 && u <= TL.waitEnd + 0.06;
+      st.forEach((x, k) => x.classList.toggle("on", k === step || (k === 1 && justSaved)));
+      if (!ridge) {
+        const to = e.traj && e.traj.lockIdx >= 0 ? (e.traj.lockSide === 1 ? "X<sub>1</sub>" : "X<sub>3</sub>") : null;
+        if (rest) return e.kind === "free" ? "Free drop: tap the picture to choose a spot, and let go." : "This start has the same energy as X<sub>2</sub>. Press Play.";
+        if (u >= 0.995) return to ? `It ends at ${to}.` : "The energy rule did not settle where it ends during this run.";
+        return e.kind === "free" ? "Free drop: no nudge, just let go." : "Same energy as X<sub>2</sub>, but it is not at rest, so it drops at once.";
+      }
+      if (rest) return "Press Play. Or tap the picture to start higher or lower.";
+      const vb = getViewBounds(), out = b => { if (!b) return false; const [p, y] = stateToSlice(state.mode, b.pts[0].st); return p < vb.pMin || p > vb.pMax || y < vb.yMin || y > vb.yMax; };
+      if (step === 0) return "The start Y slides close to the estimated ridge, toward X<sub>2</sub>.";
+      if (step === 2 && (out(e.growM) || out(e.growP))) return "Zoom out to see both replay starts.";
+      if (step === 1) return "Back at the saved state. Next, both copies are run the other way in time.";
+      if (justSaved) return "The state at T is saved. Two copies, nudged a tiny bit to either side, start to run.";
+      if (step === 2) {
+        const uG = (u - TL.waitEnd) / (TL.growEnd - TL.waitEnd), done = b => b && b.lockIdx >= 0 && mapGrowProgress(uG, b).idx >= b.lockIdx;
+        return done(e.growM) && done(e.growP) ? "Both are now below the energy of X<sub>2</sub> (green dot). Where each one ends is settled." : "Each copy runs on its own. Nothing splits: these are two separate runs.";
+      }
+      if (!(e.pbM && e.pbM.ok && e.pbP && e.pbP.ok)) return "This nudge is too big to run all the way back. Try a smaller nudge or a shorter slide.";
+      if (u < 0.995) return "Both copies are run back in time, toward where Y started.";
+      const gap = Math.max(e.dY1, e.dY3), far = gap.toFixed(Math.max(0, Math.min(12, -Math.floor(Math.log10(gap)))));
+      return e.fwdM === 1 && e.fwdP === 3
+        ? `They land about ${far} from Y. Run again, one ends at X<sub>1</sub>, the other at X<sub>3</sub>.`
+        : `They land about ${far} from Y, but the re-check did not send one to each side. See Numbers.`;
+    };
+    const base = renderAll;
+    renderAll = function () { base(); $("pkSay").innerHTML = say(); $("valZoom").textContent = $("valZoom").textContent.replace(" (Full Window)", ""); };
+    const fit = () => { // share the screen: the picture gets what the rest does not need
+      const w = $("pkPic").clientWidth, H = window.innerHeight, side = window.innerWidth > H, need = side ? 87 : 218 + (H < 640 ? 140 : 178);
+      document.body.style.height = H + "px"; // some phones report a page height taller than the screen
+      if (w > 0) {
+        const h = Math.max(side ? 120 : 170, Math.min(w * 0.95, H - need));
+        cvS.height = Math.round(cvS.width * h / w); cvS.style.height = h + "px";
+      }
+      const box = $("pkEnergy");
+      if (box.classList.contains("on") && box.clientHeight > 60 && box.clientWidth > 0) {
+        const eh = Math.max(1, Math.min(box.clientHeight - 24,
+          Math.floor(box.getBoundingClientRect().bottom - cvE.getBoundingClientRect().top)));
+        cvE.height = Math.round(cvE.width * eh / box.clientWidth); cvE.style.height = eh + "px";
+      }
+    };
+    window.addEventListener("resize", () => { fit(); renderAll(); requestAnimationFrame(() => { fit(); renderAll(); }); });
+    requestAnimationFrame(() => { fit(); renderAll(); });
+  }
+})();
+</script>
+</body>
+</html>
